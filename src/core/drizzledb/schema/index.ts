@@ -832,6 +832,16 @@ import {
   merchantPayoutAccounts,
   merchantPayoutAccountsRelations,
 } from "./payments";
+
+// External
+import {
+  prokeralaCache,
+} from "./prokerala-cache.schema";
+export type {
+  ProkeralaCacheRow,
+  NewProkeralaCacheRow,
+} from "./prokerala-cache.schema";
+
 /**
  * Combined schema object for `drizzle(pool, { schema })`.
  * Aggregates all domain-dedicated schema tables and relations explicitly.
@@ -1146,4 +1156,7 @@ export const schema = {
   promotionWalletsRelations,
   promotionBenefitsRelations,
   promotionBenefitLedgerRelations,
+
+  // External
+  prokeralaCache,
 };

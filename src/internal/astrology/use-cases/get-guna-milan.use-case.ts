@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable } from "@nestjs/common";
 import {
   ProkeralaService,
   ProkeralaPersonParam,
-} from '../../../external/prokerala/prokerala.service';
-import { GetGunaMilanDto } from '../dto/get-guna-milan.dto';
+} from "@/external/prokerala/prokerala.service";
+import { GetGunaMilanDto } from "../dto/get-guna-milan.dto";
 
 @Injectable()
 export class GetGunaMilanUseCase {
