@@ -1,6 +1,6 @@
 # Deprecation Inventory (backend + frontend)
 
-> Companion to the OpenWolf task in `.wolf/backend-legacy-code-removal-instructions.md`.
+> Companion to the OpenWolf task in `backend/docs/legacy-code-removal-instructions.md`.
 > Elements below are intentionally **NOT being removed yet**. This document tracks
 > dependencies, tags/keywords, and future cleanup work so removal can happen systematically.
 >

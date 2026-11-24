@@ -1,5 +1,9 @@
 # Import alias rule
 
+## Project docs
+
+Read `docs/architecture.md` and `docs/design.md` before backend changes. Domain model: `docs/domain.md`. Cross-cutting hubs: `../docs/architecture.md`, `../docs/design.md`.
+
 `@/*` maps to `./src/*` (see `tsconfig.json` `paths`).
 
 - MUST use `@/` whenever it shortens the import path — i.e. any import
