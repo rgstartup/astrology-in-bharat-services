@@ -98,3 +98,24 @@ export type {
   ExpertPayoutAccountLinkRow,
   NewExpertPayoutAccountLinkRow,
 } from './expert-payout-account-links.schema';
+
+// Expert Quick Questions
+export {
+  expertQuickQuestions,
+  expertQuickQuestionsRelations,
+} from './expert-quick-questions.schema';
+export type {
+  ExpertQuickQuestionRow,
+  NewExpertQuickQuestionRow,
+} from './expert-quick-questions.schema';
+
+// Expert Consultation Notes
+export {
+  expertConsultationNotes,
+  expertConsultationNotesRelations,
+} from './expert-consultation-notes.schema';
+export type {
+  ConsultationNoteEntry,
+  ExpertConsultationNoteRow,
+  NewExpertConsultationNoteRow,
+} from './expert-consultation-notes.schema';

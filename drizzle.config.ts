@@ -4,6 +4,9 @@ import { defineConfig } from 'drizzle-kit';
 export default defineConfig({
   schema: './src/core/drizzledb/schema/index.ts',
   out: './drizzle/migrations',
+  migrations: {
+    schema: 'drizzle',
+  },
   dialect: 'postgresql',
   dbCredentials: {
     host: process.env.DB_HOST!,

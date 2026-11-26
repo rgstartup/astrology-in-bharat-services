@@ -19,6 +19,7 @@ import { AgentModule } from "./internal/actors/agent/agent.module";
 import { AstrologyModule } from "./internal/astrology/astrology.module";
 import { CalendarModule } from "./internal/calendar/calendar.module";
 import { PlacesModule } from "./internal/places/places.module";
+import { TaxonomyModule } from "./internal/taxonomy/taxonomy.module";
 import { LocationsModule } from "./internal/locations/locations.module";
 import { PujaAppointmentModule } from "./internal/puja-appointment/puja-appointment.module";
 import { CommerceModule } from "./internal/commerce/commerce.module";
@@ -58,6 +59,7 @@ import { AppController } from "./app.controller";
     AgentModule,
     AstrologyModule,
     PlacesModule,
+    TaxonomyModule,
     LocationsModule,
     CalendarModule,
     PujaAppointmentModule,
