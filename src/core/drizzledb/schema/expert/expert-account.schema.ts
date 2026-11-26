@@ -83,6 +83,15 @@ export const expertAccounts = expertSchema.table('account', {
     .default(AvailabilityMode.AVAILABLE),
   last_seen_at: timestamp('last_seen_at', { withTimezone: true }),
   about_me: text('about_me'),
+  /** Consolidated metadata: consultation_topics, professions, specializations (slug arrays). */
+  metadata: json('metadata')
+    .$type<{
+      consultation_topics?: string[];
+      professions?: string[];
+      specializations?: string[];
+      primary_profession?: string;
+    } | null>()
+    .default({}),
   /** Set when the expert finishes (or skips) the post-registration onboarding wizard. */
   onboarding_completed_at: timestamp('onboarding_completed_at', {
     withTimezone: true,

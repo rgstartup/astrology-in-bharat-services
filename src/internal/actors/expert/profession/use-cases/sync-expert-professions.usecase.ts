@@ -10,7 +10,8 @@ import type { DrizzleDb } from '../../../../../core/drizzledb/drizzle.types';
 import {
   expertAccounts,
   expertProfessions,
-  professions,
+  legacyProfessions,
+  professions as taxonomyProfessions,
 } from '../../../../../core/drizzledb/schema';
 import { SyncExpertProfessionsDto } from '../dto/request/profession.dto';
 import { ExpertProfessionResponseDto } from '../dto/response/profession-response.dto';
@@ -25,7 +26,7 @@ export class SyncExpertProfessionsUseCase {
     dto: SyncExpertProfessionsDto,
   ): Promise<ExpertProfessionResponseDto[]> {
     const [expertAccount] = await this.db
-      .select({ id: expertAccounts.id })
+      .select({ id: expertAccounts.id, metadata: expertAccounts.metadata })
       .from(expertAccounts)
       .where(eq(expertAccounts.id, expert.sub))
       .limit(1);
@@ -34,79 +35,99 @@ export class SyncExpertProfessionsUseCase {
       throw new NotFoundException('Expert account not found');
     }
 
-    if (!dto.profession_ids || dto.profession_ids.length === 0) {
+    if (!dto.slugs || dto.slugs.length === 0) {
       throw new BadRequestException('At least one profession must be selected');
     }
 
-    const uniqueProfessionIds = Array.from(new Set(dto.profession_ids));
+    const uniqueSlugs = Array.from(new Set(dto.slugs));
 
-    // Verify all requested professions exist and are active
+    // Validate against taxonomy catalog
     const validProfessions = await this.db
-      .select({ id: professions.id })
-      .from(professions)
+      .select({
+        id: taxonomyProfessions.id,
+        slug: taxonomyProfessions.slug,
+        title: taxonomyProfessions.title,
+        icon: taxonomyProfessions.icon,
+        is_active: taxonomyProfessions.is_active,
+      })
+      .from(taxonomyProfessions)
       .where(
         and(
-          inArray(professions.id, uniqueProfessionIds),
-          eq(professions.is_active, true),
+          inArray(taxonomyProfessions.slug, uniqueSlugs),
+          eq(taxonomyProfessions.is_active, true),
         ),
       );
 
-    if (validProfessions.length !== uniqueProfessionIds.length) {
+    if (validProfessions.length !== uniqueSlugs.length) {
+      const validSlugs = validProfessions.map((p) => p.slug);
+      const invalidSlugs = uniqueSlugs.filter((s) => !validSlugs.includes(s));
       throw new BadRequestException(
-        'One or more selected professions are invalid or inactive',
+        `Invalid or inactive profession slugs: ${invalidSlugs.join(', ')}`,
       );
     }
 
-    const primaryId =
-      dto.primary_profession_id &&
-      uniqueProfessionIds.includes(dto.primary_profession_id)
-        ? dto.primary_profession_id
-        : uniqueProfessionIds[0];
+    const primarySlug =
+      dto.primary_slug && uniqueSlugs.includes(dto.primary_slug)
+        ? dto.primary_slug
+        : uniqueSlugs[0];
 
-    // Sync semantics: replace the full set in one transaction.
+    // Write to metadata column
+    const currentMetadata = (expertAccount.metadata as Record<string, unknown>) ?? {};
+    await this.db
+      .update(expertAccounts)
+      .set({
+        metadata: {
+          ...currentMetadata,
+          professions: uniqueSlugs,
+          primary_profession: primarySlug,
+        },
+      })
+      .where(eq(expertAccounts.id, expert.sub));
+
+    // Also sync legacy link table for backward compat
+    const professionIdMap = new Map(
+      validProfessions.map((p) => [p.slug, p.id]),
+    );
+
+    // Look up legacy profession IDs by slug
+    const legacyRows = await this.db
+      .select({ id: legacyProfessions.id, slug: legacyProfessions.slug })
+      .from(legacyProfessions)
+      .where(inArray(legacyProfessions.slug, uniqueSlugs));
+
+    const legacyIdMap = new Map(legacyRows.map((r) => [r.slug, r.id]));
+
     await this.db.transaction(async (tx) => {
       await tx
         .delete(expertProfessions)
         .where(eq(expertProfessions.expert_id, expert.sub));
 
-      await tx.insert(expertProfessions).values(
-        uniqueProfessionIds.map((profession_id) => ({
-          expert_id: expert.sub,
-          profession_id,
-          is_primary: profession_id === primaryId,
-        })),
-      );
+      const insertValues = uniqueSlugs
+        .map((slug) => {
+          const id = legacyIdMap.get(slug);
+          if (!id) return null;
+          return {
+            expert_id: expert.sub,
+            profession_id: id,
+            is_primary: slug === primarySlug,
+          };
+        })
+        .filter((v): v is NonNullable<typeof v> => v !== null);
+
+      if (insertValues.length > 0) {
+        await tx.insert(expertProfessions).values(insertValues);
+      }
     });
 
-    // Return the updated list (primary first, then by creation order)
-    const rows = await this.db
-      .select({
-        id: expertProfessions.id,
-        profession_id: expertProfessions.profession_id,
-        is_primary: expertProfessions.is_primary,
-        title: professions.title,
-        slug: professions.slug,
-        icon: professions.icon,
-      })
-      .from(expertProfessions)
-      .innerJoin(
-        professions,
-        eq(professions.id, expertProfessions.profession_id),
-      )
-      .where(eq(expertProfessions.expert_id, expert.sub))
-      .orderBy(
-        desc(expertProfessions.is_primary),
-        asc(expertProfessions.created_at),
-      );
-
-    return rows.map((row) => {
+    // Return enriched list
+    return validProfessions.map((p) => {
       const response = new ExpertProfessionResponseDto();
-      response.id = row.id;
-      response.profession_id = row.profession_id;
-      response.is_primary = row.is_primary;
-      response.title = row.title;
-      response.slug = row.slug;
-      response.icon = row.icon;
+      response.id = professionIdMap.get(p.slug) ?? 0;
+      response.profession_id = professionIdMap.get(p.slug) ?? 0;
+      response.is_primary = p.slug === primarySlug;
+      response.title = p.title;
+      response.slug = p.slug;
+      response.icon = p.icon;
       return response;
     });
   }

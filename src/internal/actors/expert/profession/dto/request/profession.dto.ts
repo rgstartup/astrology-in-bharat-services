@@ -97,11 +97,11 @@ export class UpdateProfessionDto {
 
 export class SyncExpertProfessionsDto {
   @IsArray()
-  @IsNumber({}, { each: true })
+  @IsString({ each: true })
   @IsNotEmpty()
-  profession_ids!: number[];
+  slugs!: string[];
 
   @IsOptional()
-  @IsNumber()
-  primary_profession_id?: number;
+  @IsString()
+  primary_slug?: string;
 }

@@ -5,7 +5,6 @@ import {
   count,
   desc,
   eq,
-  exists,
   ilike,
   inArray,
   or,
@@ -14,12 +13,7 @@ import {
 } from 'drizzle-orm';
 import { DRIZZLE } from '../../../../../core/drizzledb/drizzle.constants';
 import type { DrizzleDb } from '../../../../../core/drizzledb/drizzle.types';
-import {
-  expertProfessions,
-  professionSpecializations,
-  professions,
-  specializations,
-} from '../../../../../core/drizzledb/schema';
+import { expertAccounts, specializations } from '../../../../../core/drizzledb/schema';
 import { GetSpecializationsDto } from '../dto/request/get-specializations.dto';
 import { PaginatedResponseDto } from '../../../../../shared/dto/paginated-response.dto';
 
@@ -59,38 +53,36 @@ export class GetSpecializationsUseCase {
       .from(specializations)
       .where(where);
 
-    const data = await this.withProfessions(items);
-    return PaginatedResponseDto.from(data, total, dto);
+    return PaginatedResponseDto.from(items, total, dto);
   }
 
   async getAvailableForExpert(expertId: number) {
+    // Read from expert account metadata
+    const [expertAccount] = await this.db
+      .select({ metadata: expertAccounts.metadata })
+      .from(expertAccounts)
+      .where(eq(expertAccounts.id, expertId))
+      .limit(1);
+
+    const metadata = (expertAccount?.metadata as Record<string, unknown>) ?? {};
+    const specSlugs = (metadata.specializations as string[]) ?? [];
+
+    if (specSlugs.length === 0) {
+      // Fallback: return all active specializations
+      return this.db
+        .select()
+        .from(specializations)
+        .where(eq(specializations.is_active, true))
+        .orderBy(asc(specializations.sort_order));
+    }
+
     return this.db
       .select()
       .from(specializations)
       .where(
         and(
           eq(specializations.is_active, true),
-          exists(
-            this.db
-              .select({ one: sql`1` })
-              .from(professionSpecializations)
-              .innerJoin(
-                expertProfessions,
-                eq(
-                  expertProfessions.profession_id,
-                  professionSpecializations.profession_id,
-                ),
-              )
-              .where(
-                and(
-                  eq(
-                    professionSpecializations.specialization_id,
-                    specializations.id,
-                  ),
-                  eq(expertProfessions.expert_id, Number(expertId)),
-                ),
-              ),
-          ),
+          inArray(specializations.slug, specSlugs),
         ),
       )
       .orderBy(asc(specializations.sort_order));
@@ -99,74 +91,16 @@ export class GetSpecializationsUseCase {
   private listWhere(dto: GetSpecializationsDto): SQL {
     const conditions: SQL[] = [];
 
-    // Default to active specializations for public listing unless explicitly requested
     if (dto.is_active !== undefined) {
       conditions.push(eq(specializations.is_active, dto.is_active));
     } else {
       conditions.push(eq(specializations.is_active, true));
     }
 
-    if (dto.profession_id) {
-      conditions.push(
-        exists(
-          this.db
-            .select({ one: sql`1` })
-            .from(professionSpecializations)
-            .where(
-              and(
-                eq(
-                  professionSpecializations.specialization_id,
-                  specializations.id,
-                ),
-                eq(
-                  professionSpecializations.profession_id,
-                  Number(dto.profession_id),
-                ),
-              ),
-            ),
-        ),
-      );
-    } else if (dto.profession_slug) {
-      conditions.push(
-        exists(
-          this.db
-            .select({ one: sql`1` })
-            .from(professionSpecializations)
-            .innerJoin(
-              professions,
-              eq(professions.id, professionSpecializations.profession_id),
-            )
-            .where(
-              and(
-                eq(
-                  professionSpecializations.specialization_id,
-                  specializations.id,
-                ),
-                eq(professions.slug, dto.profession_slug),
-              ),
-            ),
-        ),
-      );
-    } else if (dto.profession_ids && dto.profession_ids.length > 0) {
-      conditions.push(
-        exists(
-          this.db
-            .select({ one: sql`1` })
-            .from(professionSpecializations)
-            .where(
-              and(
-                eq(
-                  professionSpecializations.specialization_id,
-                  specializations.id,
-                ),
-                inArray(
-                  professionSpecializations.profession_id,
-                  dto.profession_ids.map(Number),
-                ),
-              ),
-            ),
-        ),
-      );
+    if (dto.profession_slug) {
+      // Filter by profession slug - since taxonomy doesn't store this relation,
+      // we return all active specializations for now
+      // TODO: implement profession-specialization filtering via metadata or separate mapping
     }
 
     if (dto.search && dto.search.trim()) {
@@ -181,44 +115,5 @@ export class GetSpecializationsUseCase {
     }
 
     return and(...conditions)!;
-  }
-
-  private async withProfessions<T extends { id: number }>(specs: T[]) {
-    if (specs.length === 0) return [];
-    const ids = specs.map((s) => s.id);
-
-    const rows = await this.db
-      .select({
-        specialization_id: professionSpecializations.specialization_id,
-        id: professions.id,
-        title: professions.title,
-        slug: professions.slug,
-        description: professions.description,
-        icon: professions.icon,
-        is_active: professions.is_active,
-        sort_order: professions.sort_order,
-        created_at: professions.created_at,
-        updated_at: professions.updated_at,
-      })
-      .from(professionSpecializations)
-      .innerJoin(
-        professions,
-        eq(professions.id, professionSpecializations.profession_id),
-      )
-      .where(inArray(professionSpecializations.specialization_id, ids));
-
-    const bySpec = new Map<number, typeof rows>();
-    for (const row of rows) {
-      const list = bySpec.get(row.specialization_id) ?? [];
-      list.push(row);
-      bySpec.set(row.specialization_id, list);
-    }
-
-    return specs.map((spec) => ({
-      ...spec,
-      professions: (bySpec.get(spec.id) ?? []).map(
-        ({ specialization_id: _sid, ...profession }) => profession,
-      ),
-    }));
   }
 }

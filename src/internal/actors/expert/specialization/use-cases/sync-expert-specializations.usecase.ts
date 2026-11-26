@@ -5,7 +5,8 @@ import type { DrizzleDb } from '../../../../../core/drizzledb/drizzle.types';
 import {
   expertAccounts,
   expertSpecializations,
-  specializations,
+  legacySpecializations,
+  specializations as taxonomySpecializations,
 } from '../../../../../core/drizzledb/schema';
 import { IExpert } from '@/shared/types/access-token.payload';
 import { SyncExpertSpecializationsDto } from '../dto/request/sync-expert-specializations.dto';
@@ -31,7 +32,7 @@ export class SyncExpertSpecializationsUseCase {
     }[]
   > {
     const [expertAccount] = await this.db
-      .select({ id: expertAccounts.id })
+      .select({ id: expertAccounts.id, metadata: expertAccounts.metadata })
       .from(expertAccounts)
       .where(eq(expertAccounts.id, expert.sub))
       .limit(1);
@@ -40,50 +41,77 @@ export class SyncExpertSpecializationsUseCase {
       throw new ExpertAccountNotFoundError();
     }
 
-    const uniqueIds = Array.from(new Set(dto.specialization_ids));
+    const uniqueSlugs = Array.from(new Set(dto.slugs));
 
+    // Validate against taxonomy catalog
     const validSpecializations = await this.db
-      .select({ id: specializations.id })
-      .from(specializations)
+      .select({
+        id: taxonomySpecializations.id,
+        slug: taxonomySpecializations.slug,
+        title: taxonomySpecializations.title,
+        icon: taxonomySpecializations.icon,
+        is_active: taxonomySpecializations.is_active,
+      })
+      .from(taxonomySpecializations)
       .where(
         and(
-          inArray(specializations.id, uniqueIds),
-          eq(specializations.is_active, true),
+          inArray(taxonomySpecializations.slug, uniqueSlugs),
+          eq(taxonomySpecializations.is_active, true),
         ),
       );
 
-    if (validSpecializations.length !== uniqueIds.length) {
+    if (validSpecializations.length !== uniqueSlugs.length) {
       throw new InvalidSpecializationSelectionError();
     }
 
-    // Sync semantics: replace the full set in one transaction.
+    // Write to metadata column
+    const currentMetadata = (expertAccount.metadata as Record<string, unknown>) ?? {};
+    await this.db
+      .update(expertAccounts)
+      .set({
+        metadata: {
+          ...currentMetadata,
+          specializations: uniqueSlugs,
+        },
+      })
+      .where(eq(expertAccounts.id, expert.sub));
+
+    // Also sync legacy link table for backward compat
+    const legacyRows = await this.db
+      .select({ id: legacySpecializations.id, slug: legacySpecializations.slug })
+      .from(legacySpecializations)
+      .where(inArray(legacySpecializations.slug, uniqueSlugs));
+
+    const legacyIdMap = new Map(legacyRows.map((r) => [r.slug, r.id]));
+
     await this.db.transaction(async (tx) => {
       await tx
         .delete(expertSpecializations)
         .where(eq(expertSpecializations.expert_id, expert.sub));
 
-      await tx.insert(expertSpecializations).values(
-        uniqueIds.map((specialization_id) => ({
-          expert_id: expert.sub,
-          specialization_id,
-        })),
-      );
+      const insertValues = uniqueSlugs
+        .map((slug) => {
+          const id = legacyIdMap.get(slug);
+          if (!id) return null;
+          return {
+            expert_id: expert.sub,
+            specialization_id: id,
+          };
+        })
+        .filter((v): v is NonNullable<typeof v> => v !== null);
+
+      if (insertValues.length > 0) {
+        await tx.insert(expertSpecializations).values(insertValues);
+      }
     });
 
-    return this.db
-      .select({
-        id: expertSpecializations.id,
-        specialization_id: expertSpecializations.specialization_id,
-        title: specializations.title,
-        slug: specializations.slug,
-        icon: specializations.icon,
-      })
-      .from(expertSpecializations)
-      .innerJoin(
-        specializations,
-        eq(specializations.id, expertSpecializations.specialization_id),
-      )
-      .where(eq(expertSpecializations.expert_id, expert.sub))
-      .orderBy(asc(expertSpecializations.created_at));
+    // Return enriched list
+    return validSpecializations.map((s) => ({
+      id: legacyIdMap.get(s.slug) ?? 0,
+      specialization_id: legacyIdMap.get(s.slug) ?? 0,
+      title: s.title,
+      slug: s.slug,
+      icon: s.icon,
+    }));
   }
 }

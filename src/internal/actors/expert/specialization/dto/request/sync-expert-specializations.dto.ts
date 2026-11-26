@@ -1,8 +1,8 @@
-import { ArrayMinSize, IsArray, IsNumber } from 'class-validator';
+import { ArrayMinSize, IsArray, IsString } from 'class-validator';
 
 export class SyncExpertSpecializationsDto {
   @IsArray()
   @ArrayMinSize(1)
-  @IsNumber({}, { each: true })
-  specialization_ids!: number[];
+  @IsString({ each: true })
+  slugs!: string[];
 }

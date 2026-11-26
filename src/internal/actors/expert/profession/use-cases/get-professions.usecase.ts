@@ -6,17 +6,12 @@ import {
   desc,
   eq,
   ilike,
-  inArray,
   or,
   type SQL,
 } from 'drizzle-orm';
 import { DRIZZLE } from '../../../../../core/drizzledb/drizzle.constants';
 import type { DrizzleDb } from '../../../../../core/drizzledb/drizzle.types';
-import {
-  professions,
-  professionSpecializations,
-  specializations,
-} from '../../../../../core/drizzledb/schema';
+import { professions } from '../../../../../core/drizzledb/schema';
 import { GetProfessionsDto } from '../dto/request/profession.dto';
 import { PaginatedResponseDto } from '../../../../../shared/dto/paginated-response.dto';
 import { ProfessionResponseDto } from '../dto/response/profession-response.dto';
@@ -37,7 +32,8 @@ export class GetProfessionsUseCase {
 
     const sortCol =
       sortColumns[dto.sort_by ?? 'sort_order'] ?? professions.sort_order;
-    const direction = (dto.order ?? 'ASC').toUpperCase() === 'DESC' ? desc : asc;
+    const direction =
+      (dto.order ?? 'ASC').toUpperCase() === 'DESC' ? desc : asc;
     const orderBy =
       sortCol === professions.sort_order
         ? [direction(sortCol)]
@@ -56,8 +52,7 @@ export class GetProfessionsUseCase {
       .from(professions)
       .where(where);
 
-    const withSpecs = await this.withSpecializations(items);
-    const dtos = withSpecs.map((item) => this.toDto(item));
+    const dtos = items.map((item) => this.toDto(item));
     return PaginatedResponseDto.from(dtos, total, dto);
   }
 
@@ -69,16 +64,10 @@ export class GetProfessionsUseCase {
       .limit(1);
     const profession = rows[0];
     if (!profession) throw new NotFoundException('Profession not found');
-
-    const [withSpecs] = await this.withSpecializations([profession]);
-    return this.toDto(withSpecs);
+    return this.toDto(profession);
   }
 
-  private toDto(
-    row: typeof professions.$inferSelect & {
-      specializations: { id: number; title: string; slug: string }[];
-    },
-  ): ProfessionResponseDto {
+  private toDto(row: typeof professions.$inferSelect): ProfessionResponseDto {
     const dto = new ProfessionResponseDto();
     dto.id = row.id;
     dto.title = row.title;
@@ -89,14 +78,12 @@ export class GetProfessionsUseCase {
     dto.sort_order = row.sort_order;
     dto.created_at = row.created_at;
     dto.updated_at = row.updated_at;
-    dto.specializations = row.specializations;
     return dto;
   }
 
   private listWhere(dto: GetProfessionsDto): SQL {
     const conditions: SQL[] = [];
 
-    // Default to active professions for public listing unless explicitly requested
     if (dto.is_active !== undefined) {
       conditions.push(eq(professions.is_active, dto.is_active));
     } else {
@@ -115,37 +102,5 @@ export class GetProfessionsUseCase {
     }
 
     return and(...conditions)!;
-  }
-  private async withSpecializations<T extends { id: number }>(
-    items: T[],
-  ): Promise<(T & { specializations: { id: number; title: string; slug: string }[] })[]> {
-    if (items.length === 0) return [];
-    const ids = items.map((p) => p.id);
-
-    const rows = await this.db
-      .select({
-        profession_id: professionSpecializations.profession_id,
-        id: specializations.id,
-        title: specializations.title,
-        slug: specializations.slug,
-      })
-      .from(professionSpecializations)
-      .innerJoin(
-        specializations,
-        eq(specializations.id, professionSpecializations.specialization_id),
-      )
-      .where(inArray(professionSpecializations.profession_id, ids));
-
-    const byProfession = new Map<number, { id: number; title: string; slug: string }[]>();
-    for (const row of rows) {
-      const list = byProfession.get(row.profession_id) ?? [];
-      list.push({ id: row.id, title: row.title, slug: row.slug });
-      byProfession.set(row.profession_id, list);
-    }
-
-    return items.map((item) => ({
-      ...item,
-      specializations: byProfession.get(item.id) ?? [],
-    }));
   }
 }

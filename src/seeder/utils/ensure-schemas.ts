@@ -16,6 +16,7 @@ export const REQUIRED_SCHEMAS = [
   'finance',
   'merchant',
   'support',
+  'taxonomy',
 ];
 
 /**

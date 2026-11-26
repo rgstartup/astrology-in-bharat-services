@@ -1,9 +1,11 @@
 import {
   index,
   integer,
+  jsonb,
   pgEnum,
   pgSchema,
   serial,
+  text,
   timestamp,
 } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
@@ -60,6 +62,14 @@ export const consultations = consultationsSchema.table(
     cancelled_at: timestamp('cancelled_at', { withTimezone: true }),
     /** Billable time accumulated across sessions, in seconds. */
     duration_seconds: integer('duration_seconds').notNull().default(0),
+    /** Consolidated metadata: consultation_topics, tags, notes (slug arrays + timestamped entries). */
+    metadata: jsonb('metadata')
+      .$type<{
+        consultation_topics?: string[];
+        tags?: string[];
+        notes?: { id: string; text: string; createdAt: string }[];
+      } | null>()
+      .default({}),
     created_at: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
