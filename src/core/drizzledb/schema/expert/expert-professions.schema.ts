@@ -13,6 +13,7 @@ import { professions } from './professions.schema';
 const expertSchema = pgSchema('expert');
 
 /**
+ * @deprecated Use taxonomy.professions catalog with slug validation. This link table will be removed in a future release.
  * Drizzle mirror of `ExpertProfession` (`expert.expert_professions` TypeORM entity).
  * Source: src/internal/domains/expert/profession/entities/expert-profession.entity.ts
  */

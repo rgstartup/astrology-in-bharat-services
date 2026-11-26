@@ -13,6 +13,7 @@ import { professionSpecializations } from './profession-specializations.schema';
 const expertSchema = pgSchema('expert');
 
 /**
+ * @deprecated Use `taxonomy.professions` catalog instead. This table will be removed in a future release.
  * Drizzle mirror of `Profession` (`expert.professions` TypeORM entity).
  * Source: src/internal/domains/expert/profession/entities/profession.entity.ts
  */

@@ -12,6 +12,7 @@ import { specializations } from './specializations.schema';
 const expertSchema = pgSchema('expert');
 
 /**
+ * @deprecated Use taxonomy.specializations catalog with slug validation. This link table will be removed in a future release.
  * Drizzle mirror of `ExpertSpecialization` (`expert.expert_specializations` TypeORM entity).
  * Source: src/internal/domains/expert/account/entities/expert-specialization.entity.ts
  */

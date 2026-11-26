@@ -71,10 +71,10 @@ export {
   expertPayoutAccountsRelations,
   expertPayoutAccountLinksRelations,
 
-  specializations,
-  specializationsRelations,
-  professions,
-  professionsRelations,
+  specializations as legacySpecializations,
+  specializationsRelations as legacySpecializationsRelations,
+  professions as legacyProfessions,
+  professionsRelations as legacyProfessionsRelations,
   professionSpecializations,
   professionSpecializationsRelations,
   expertSpecializations,
@@ -90,6 +90,10 @@ export {
   expertProducts,
   expertProductsRelations,
   expertProductRelationTypeEnum,
+  expertQuickQuestions,
+  expertQuickQuestionsRelations,
+  expertConsultationNotes,
+  expertConsultationNotesRelations,
 } from "./expert";
 export type {
   ExpertAccountRow,
@@ -110,7 +114,36 @@ export type {
   NewExpertAstrologyServiceRow,
   ExpertProductRow,
   NewExpertProductRow,
+  ExpertQuickQuestionRow,
+  NewExpertQuickQuestionRow,
+  ConsultationNoteEntry,
+  ExpertConsultationNoteRow,
+  NewExpertConsultationNoteRow,
 } from "./expert";
+
+// Taxonomy
+export {
+  quickQuestions,
+  tags,
+  professions,
+  specializations,
+  consultationTopics,
+  professionsRelations,
+  specializationsRelations,
+  consultationTopicsRelations,
+} from "./taxonomy";
+export type {
+  QuickQuestionRow,
+  NewQuickQuestionRow,
+  TagRow,
+  NewTagRow,
+  ProfessionRow as TaxonomyProfessionRow,
+  NewProfessionRow as NewTaxonomyProfessionRow,
+  SpecializationRow as TaxonomySpecializationRow,
+  NewSpecializationRow as NewTaxonomySpecializationRow,
+  ConsultationTopicRow as TaxonomyConsultationTopicRow,
+  NewConsultationTopicRow as NewTaxonomyConsultationTopicRow,
+} from "./taxonomy";
 
 // Commerce
 export {
@@ -247,7 +280,7 @@ export {
   callSessionsRelations,
   callSessionStatusEnum,
   callSessionTypeEnum,
-  consultationTopics,
+  consultationTopics as legacyConsultationTopics,
   consultations,
   consultationsRelations,
   consultationsModeEnum,
@@ -278,8 +311,8 @@ export {
 export type {
   CallSessionRow,
   NewCallSessionRow,
-  ConsultationTopicRow,
-  NewConsultationTopicRow,
+  ConsultationTopicRow as LegacyConsultationTopicRow,
+  NewConsultationTopicRow as NewLegacyConsultationTopicRow,
   ConsultationRow,
   NewConsultationRow,
   ConsultationSessionRow,

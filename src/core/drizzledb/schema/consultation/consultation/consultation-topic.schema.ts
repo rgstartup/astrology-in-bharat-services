@@ -10,6 +10,7 @@ import {
 const consultationsSchema = pgSchema('consultations');
 
 /**
+ * @deprecated Use `taxonomy.consultation_topics` catalog instead. This table will be removed in a future release.
  * Drizzle mirror of `ConsultationTopic` (`consultations.consultation_topic`
  * TypeORM entity — singular table name kept as-is).
  * Source: src/internal/consultation/consultation/entities/consultation_topic.entity.ts
