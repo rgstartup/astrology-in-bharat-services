@@ -20,6 +20,7 @@ import {
 import { PresenceService } from "@/internal/actors/expert/presence/presence.service";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import {
+  getClientWalletBalance,
   releaseConsultationHold,
   settleConsultationHold,
 } from "@/internal/actors/client/wallet/release-consultation-hold";
@@ -35,6 +36,7 @@ import { ConsultationBudgetEngine } from "../consultation-budget.engine";
 import {
   ConsultationEndedPayload,
   ConsultationModeType,
+  ConsultationSessionSummary,
   EndConsultationCommand,
   IConsultationModeAdapter,
   toConsultationModeType,
@@ -123,6 +125,9 @@ export class EndConsultationUseCase {
     // Capture the latest session id so the ENDED payload carries sessionId,
     // letting frontend hooks distinguish session 1 from session 2 on continue.
     let lastSessionId: number | undefined;
+    let sharedSummary: ConsultationSessionSummary;
+    let clientRemainingBalance: number | null = null;
+    const endReason = command.reason ?? (neverStarted ? "never_started" : "manual");
 
     await this.db.transaction(async (tx) => {
       await tx
@@ -196,6 +201,22 @@ export class EndConsultationUseCase {
 
       if (neverStarted) {
         await releaseConsultationHold(tx, row.client_id, row.id);
+        clientRemainingBalance = await getClientWalletBalance(tx, row.client_id);
+        sharedSummary = {
+          status: "cancelled",
+          reason: endReason,
+          durationSeconds: 0,
+          durationMinutes: 0,
+          ratePerMinute: affordability?.ratePerMinute ?? 0,
+          grossAmount: 0,
+          promotionalDiscount: 0,
+          consumedPromotionalSeconds: 0,
+          isFree: false,
+          freeMinutes: 0,
+          amountDeducted: 0,
+          payableAmount: 0,
+          currency: "INR",
+        };
       } else {
         // Settlement (v2 plan): burn actual promotional usage first, then
         // price the consultation and settle the wallet hold. Never runs for
@@ -236,6 +257,23 @@ export class EndConsultationUseCase {
             target: consultationBillings.consultation_id,
             set: settlement,
           });
+
+        clientRemainingBalance = settle.remainingBalance;
+        sharedSummary = {
+          status: "completed",
+          reason: endReason,
+          durationSeconds,
+          durationMinutes: Number(settlement.billable_minutes),
+          ratePerMinute: Number(settlement.rate_per_minute),
+          grossAmount: Number(settlement.gross_earning),
+          promotionalDiscount: Number(settlement.promotional_discount),
+          consumedPromotionalSeconds: promo.consumedSeconds,
+          isFree: promo.consumedSeconds > 0,
+          freeMinutes: Math.round((promo.consumedSeconds / 60) * 100) / 100,
+          amountDeducted: Number(settlement.wallet_deduction),
+          payableAmount: Number(settlement.payable_amount),
+          currency: "INR",
+        };
       }
     });
 
@@ -258,7 +296,18 @@ export class EndConsultationUseCase {
       endedBy: String(command.actorId),
       reason: command.reason ?? "manual",
       totalDurationSeconds: durationSeconds,
+      summary: sharedSummary!,
       timestamp: now.toISOString(),
+    };
+
+    const clientPayload: ConsultationEndedPayload = {
+      ...payload,
+      summary: {
+        ...sharedSummary!,
+        ...(clientRemainingBalance !== null
+          ? { remainingBalance: clientRemainingBalance }
+          : {}),
+      },
     };
 
     this.eventEmitter.emit(CONSULTATION_ENDED_EVENT, payload);
@@ -270,10 +319,10 @@ export class EndConsultationUseCase {
 
       // Mirror ENDED to both personal rooms so each app hears the
       // termination even if its socket dropped the consultation-room
-      // subscription (e.g. reconnect). Matches the STARTED/RESUMED pattern.
+      // subscription (e.g. reconnect). Only client receives remainingBalance.
       server.to(SOCKET_ROOMS.CLIENT(row.client_id)).emit(
         SOCKET_EVENTS.CONSULTATION.EVENTS.ENDED,
-        payload,
+        clientPayload,
       );
       server.to(SOCKET_ROOMS.EXPERT(row.expert_id)).emit(
         SOCKET_EVENTS.CONSULTATION.EVENTS.ENDED,

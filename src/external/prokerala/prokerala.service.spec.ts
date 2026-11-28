@@ -3,33 +3,15 @@ import { InternalServerErrorException } from "@nestjs/common";
 import { ProkeralaAuthService } from "./auth.service";
 import { ProkeralaFetchService } from "./fetch.service";
 import { ProkeralaService } from "./prokerala.service";
-import {
-  GetDailyHoroscopeUseCase,
-} from "@/internal/prokerala/use-cases/get-daily-horoscope.usecase";
-import {
-  GetPanchangUseCase,
-} from "@/internal/prokerala/use-cases/get-panchang.usecase";
-import {
-  GetPlanetaryPositionsUseCase,
-} from "@/internal/prokerala/use-cases/get-planetary-positions.usecase";
-import {
-  GetGunaMilanUseCase,
-} from "@/internal/prokerala/use-cases/get-guna-milan.usecase";
-import {
-  GetMangalDoshaUseCase,
-} from "@/internal/prokerala/use-cases/get-mangal-dosha.usecase";
-import {
-  GetBirthDetailsUseCase,
-} from "@/internal/prokerala/use-cases/get-birth-details.usecase";
-import {
-  GetKundliMatchingUseCase,
-} from "@/internal/prokerala/use-cases/get-kundli-matching.usecase";
-import {
-  GetPanchangDailyUseCase,
-} from "@/internal/prokerala/use-cases/get-panchang-daily.usecase";
-import {
-  GetFestivalsUseCase,
-} from "@/internal/prokerala/use-cases/get-festivals.usecase";
+import { GetDailyHoroscopeUseCase } from "@/internal/astrology/use-cases/prokerala/get-daily-horoscope.usecase";
+import { GetPanchangUseCase } from "@/internal/astrology/use-cases/prokerala/get-panchang.usecase";
+import { GetPlanetaryPositionsUseCase } from "@/internal/astrology/use-cases/prokerala/get-planetary-positions.usecase";
+import { GetGunaMilanUseCase } from "@/internal/astrology/use-cases/prokerala/get-guna-milan.usecase";
+import { GetMangalDoshaUseCase } from "@/internal/astrology/use-cases/prokerala/get-mangal-dosha.usecase";
+import { GetBirthDetailsUseCase } from "@/internal/astrology/use-cases/prokerala/get-birth-details.usecase";
+import { GetKundliMatchingUseCase } from "@/internal/astrology/use-cases/prokerala/get-kundli-matching.usecase";
+import { GetPanchangDailyUseCase } from "@/internal/astrology/use-cases/prokerala/get-panchang-daily.usecase";
+import { GetFestivalsUseCase } from "@/internal/astrology/use-cases/prokerala/get-festivals.usecase";
 
 const mockConfigService = {
   get: vi.fn(),
@@ -184,10 +166,7 @@ describe("ProkeralaFetchService.fetch", () => {
       return Promise.resolve(makeApiResponse());
     });
 
-    service = new ProkeralaFetchService(
-      mockCacheManager as any,
-      authService,
-    );
+    service = new ProkeralaFetchService(mockCacheManager as any, authService);
   });
 
   afterEach(() => {

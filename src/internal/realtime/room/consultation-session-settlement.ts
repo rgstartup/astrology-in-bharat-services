@@ -7,10 +7,16 @@ import {
   ConsultationSessionStatus,
   ConsultationStatus,
 } from '@/internal/consultation/enums';
-import { releaseConsultationHold } from '@/internal/actors/client/wallet/release-consultation-hold';
+import {
+  getClientWalletBalance,
+  releaseConsultationHold,
+} from '@/internal/actors/client/wallet/release-consultation-hold';
 import { SOCKET_EVENTS } from '../constants/socket-events.constant';
 import { SOCKET_ROOMS } from '../constants/socket-rooms.constant';
-import { toConsultationModeType } from '@/internal/consultation/orchestrator/consultation-orchestrator.types';
+import {
+  type ConsultationSessionSummary,
+  toConsultationModeType,
+} from '@/internal/consultation/orchestrator/consultation-orchestrator.types';
 
 const logger = new Logger('ConsultationSessionSettlement');
 
@@ -56,7 +62,7 @@ async function closeNeverStarted(
     .limit(1);
   if (!pending) return false;
 
-  const refunded = await db.transaction(async (tx) => {
+  const { refunded, remainingBalance } = await db.transaction(async (tx) => {
     await tx
       .update(consultationSessions)
       .set({
@@ -75,21 +81,53 @@ async function closeNeverStarted(
         updated_at: now,
       })
       .where(eq(consultations.id, consultationId));
-    return releaseConsultationHold(tx, parent.client_id, consultationId);
+    const released = await releaseConsultationHold(tx, parent.client_id, consultationId);
+    const balance = await getClientWalletBalance(tx, parent.client_id);
+    return { refunded: released, remainingBalance: balance };
   });
 
   logger.log(
     `[ConsultationSession] Consultation ${consultationId} never started (${endedBy}) — cancelled, refunded ${refunded}.`,
   );
+
+  const sharedSummary: ConsultationSessionSummary = {
+    status: 'cancelled',
+    reason: 'never_started',
+    durationSeconds: 0,
+    durationMinutes: 0,
+    ratePerMinute: 0,
+    grossAmount: 0,
+    promotionalDiscount: 0,
+    consumedPromotionalSeconds: 0,
+    isFree: false,
+    freeMinutes: 0,
+    amountDeducted: 0,
+    payableAmount: 0,
+    currency: 'INR',
+  };
+
+  const sharedPayload = {
+    consultationId,
+    mode: toConsultationModeType(parent.mode ?? 'chat'),
+    endedBy,
+    reason: 'never_started',
+    totalDurationSeconds: 0,
+    summary: sharedSummary,
+    timestamp: now.toISOString(),
+  };
+
   server
     .to(SOCKET_ROOMS.CONSULTATION(consultationId))
+    .emit(SOCKET_EVENTS.CONSULTATION.EVENTS.ENDED, sharedPayload);
+
+  server
+    .to(SOCKET_ROOMS.CLIENT(parent.client_id))
     .emit(SOCKET_EVENTS.CONSULTATION.EVENTS.ENDED, {
-      consultationId,
-      mode: toConsultationModeType(parent.mode ?? 'chat'),
-      endedBy,
-      reason: 'never_started',
-      totalDurationSeconds: 0,
-      timestamp: now.toISOString(),
+      ...sharedPayload,
+      summary: {
+        ...sharedSummary,
+        ...(remainingBalance !== null ? { remainingBalance } : {}),
+      },
     });
   return true;
 }

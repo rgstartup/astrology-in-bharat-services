@@ -79,3 +79,10 @@ import { ExpertBusyInConsultationError } from '../errors';
 
 if (expertBusy) throw new ExpertBusyInConsultationError(expertBusy.status);
 ```
+
+## Root Archive
+
+- When told to archive something, do **not** create an archive directory inside `frontend/`, `backend/`, or `frontend/apps/*`.
+- The project-level `archive/` directory at the repo root is the intended location for archived work.
+- If a task requires archiving, place the archived content under `archive/` at the project root, or follow the specific archival instructions given.
+```

@@ -14,6 +14,7 @@ import { PresenceModule } from "./presence/presence.module";
 import { ExpertRealtimeModule } from "./realtime/expert-realtime.module";
 import { ExpertChatModule } from "./consultation/chat/chat.module";
 import { ExpertReviewsModule } from "./consultation/reviews/expert-reviews.module";
+import { ExpertSessionWorkspaceModule } from "./consultation/session-workspace/session-workspace.module";
 import { ExpertNotificationsModule } from "./notifications/notifications.module";
 
 @Module({
@@ -33,6 +34,7 @@ import { ExpertNotificationsModule } from "./notifications/notifications.module"
     ExpertRealtimeModule,
     ExpertChatModule,
     ExpertReviewsModule,
+    ExpertSessionWorkspaceModule,
     ExpertNotificationsModule,
   ],
   exports: [
@@ -51,6 +53,7 @@ import { ExpertNotificationsModule } from "./notifications/notifications.module"
     ExpertRealtimeModule,
     ExpertChatModule,
     ExpertReviewsModule,
+    ExpertSessionWorkspaceModule,
     ExpertNotificationsModule,
   ],
 })

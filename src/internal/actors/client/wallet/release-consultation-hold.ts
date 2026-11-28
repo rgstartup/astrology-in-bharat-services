@@ -22,6 +22,27 @@ export function consultationHoldReference(consultationId: number): string {
 }
 
 /**
+ * Reads the client's current available wallet balance.
+ *
+ * @param db - Drizzle connection or transaction.
+ * @param clientId - Client account that owns the wallet.
+ * @returns Available balance rounded to 2 decimals, or null when no wallet exists.
+ */
+export async function getClientWalletBalance(
+  db: WalletDb,
+  clientId: number,
+): Promise<number | null> {
+  const [wallet] = await db
+    .select({ balance: clientWallets.balance })
+    .from(clientWallets)
+    .where(eq(clientWallets.client_id, clientId))
+    .limit(1);
+
+  if (!wallet) return null;
+  return Math.round(Number(wallet.balance) * 100) / 100;
+}
+
+/**
  * Settles a started consultation's hold: debits what the client actually owes
  * (`payable`) out of the released hold and refunds the leftover to balance.
  *
@@ -33,14 +54,14 @@ export function consultationHoldReference(consultationId: number): string {
  * @param clientId - Client account that owns the wallet.
  * @param consultationId - Consultation being settled.
  * @param payable - Amount actually owed for the consumed service.
- * @returns The debited and refunded amounts (0/0 when nothing was held).
+ * @returns The debited amount, refunded amount, and post-settlement available wallet balance.
  */
 export async function settleConsultationHold(
   db: WalletDb,
   clientId: number,
   consultationId: number,
   payable: number,
-): Promise<{ deduction: number; refund: number }> {
+): Promise<{ deduction: number; refund: number; remainingBalance: number | null }> {
   const referenceId = consultationHoldReference(consultationId);
 
   const [hold] = await db
@@ -65,7 +86,10 @@ export async function settleConsultationHold(
     )
     .limit(1);
 
-  if (!hold || alreadyReleased) return { deduction: 0, refund: 0 };
+  if (!hold || alreadyReleased) {
+    const remainingBalance = await getClientWalletBalance(db, clientId);
+    return { deduction: 0, refund: 0, remainingBalance };
+  }
 
   const [wallet] = await db
     .select()
@@ -73,7 +97,7 @@ export async function settleConsultationHold(
     .where(eq(clientWallets.client_id, clientId))
     .limit(1);
 
-  if (!wallet) return { deduction: 0, refund: 0 };
+  if (!wallet) return { deduction: 0, refund: 0, remainingBalance: null };
 
   const now = new Date();
   const held = Number(hold.amount);
@@ -82,6 +106,7 @@ export async function settleConsultationHold(
   const releaseable = Math.min(held, reserved);
   const deduction = Math.min(releaseable, Math.max(0, payable));
   const refund = releaseable - deduction;
+  const remainingBalance = Math.round((balance + refund) * 100) / 100;
 
   await db
     .update(clientWallets)
@@ -103,7 +128,7 @@ export async function settleConsultationHold(
     transaction_no: randomUUIDv7(),
   });
 
-  return { deduction, refund };
+  return { deduction, refund, remainingBalance };
 }
 
 /**

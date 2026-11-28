@@ -33,6 +33,7 @@ import { toExpertPricingResponse } from "../../account/account.mapper";
 import { PresenceService } from "@/internal/actors/expert/presence/presence.service";
 import { ExpertDiscoveryResponseDto } from "../dto/expert-discovery-response.dto";
 import consultationConfig from "@/config/consultation.config";
+import { ApiResponse } from "@/shared/http/responses";
 
 type PricingSubqueryResult = {
   id: number;
@@ -168,7 +169,7 @@ export class QueryExpertsUseCase {
       };
     });
 
-    return new PaginatedResponseDto(data, total, query.page, query.limit);
+    return ApiResponse.paginated(data, query.page, query.limit, total);
   }
 
   async topRated(limit = 3) {
@@ -236,11 +237,7 @@ export class QueryExpertsUseCase {
         pricing: this.pricingSubquery,
       })
       .from(expertAccounts)
-      .where(
-        and(
-          eq(expertAccounts.id, Number(id)),
-        ),
-      )
+      .where(and(eq(expertAccounts.id, Number(id))))
       .limit(1);
 
     if (!account) throw new NotFoundException("Expert account not found");
@@ -258,18 +255,22 @@ export class QueryExpertsUseCase {
     const chatPrice = pricing?.chat_price ?? fallbackChatPrice ?? null;
     const voicePrice = pricing?.call_price ?? fallbackVoicePrice ?? null;
 
-    return ExpertDiscoveryResponseDto.fromExpert({
-      ...profile,
-      status,
-      isAvailableForConsultation: status === ExpertClientStatus.ONLINE,
-      lastSeenAt:
-        status === ExpertClientStatus.OFFLINE
-          ? (account.last_seen_at?.toISOString() ?? null)
-          : null,
-      expert_professions: account.professions,
-      professions: account.professions,
-      pricing,
-    }, { chat_price: chatPrice, call_price: voicePrice }, this.config);
+    return ExpertDiscoveryResponseDto.fromExpert(
+      {
+        ...profile,
+        status,
+        isAvailableForConsultation: status === ExpertClientStatus.ONLINE,
+        lastSeenAt:
+          status === ExpertClientStatus.OFFLINE
+            ? (account.last_seen_at?.toISOString() ?? null)
+            : null,
+        expert_professions: account.professions,
+        professions: account.professions,
+        pricing,
+      },
+      { chat_price: chatPrice, call_price: voicePrice },
+      this.config,
+    );
   }
 
   private listWhere(query: QueryExpertsDto): SQL {

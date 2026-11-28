@@ -1,7 +1,18 @@
-import { Body, Controller, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseIntPipe,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ClientJwtAuthGuard } from '@/internal/actors/client/auth/guards/auth.guard';
 import { CurrentClient } from '@/internal/actors/client/auth/decorators/current-client.decorator';
+import { ApiResponse } from '@/shared/http/responses';
 import { ClientConsultationService } from '../consultation.service';
+import { GetConsultationSummaryUseCase } from '../use-cases/get-consultation-summary.use-case';
 import {
   InitiateConsultationDto,
   InitiateConsultationResponseDto,
@@ -15,6 +26,7 @@ import {
 export class ClientConsultationController {
   constructor(
     private readonly consultationService: ClientConsultationService,
+    private readonly getConsultationSummaryUseCase: GetConsultationSummaryUseCase,
   ) {}
 
   /**
@@ -38,5 +50,26 @@ export class ClientConsultationController {
       dto.mode,
       dto?.consultation_id,
     );
+  }
+
+  /**
+   * Retrieves the authoritative backend-generated billing and duration summary
+   * for a client's consultation.
+   *
+   * @param id - Consultation ID.
+   * @param clientId - ID of the requesting client (from JWT).
+   * @returns Standard API envelope wrapping `ConsultationSessionSummary`.
+   */
+  @Get(':id/summary')
+  @Header('Cache-Control', 'no-store')
+  async getSummary(
+    @Param('id', ParseIntPipe) id: number,
+    @CurrentClient('id') clientId: number,
+  ) {
+    const summary = await this.getConsultationSummaryUseCase.execute(
+      id,
+      clientId,
+    );
+    return ApiResponse.ok(summary);
   }
 }
