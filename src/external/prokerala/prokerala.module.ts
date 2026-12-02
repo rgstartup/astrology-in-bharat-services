@@ -24,6 +24,6 @@ import { ProkeralaFetchService } from "./fetch.service";
     ProkeralaCacheStore,
     ProkeralaFetchService,
   ],
-  exports: [ProkeralaService, ProkeralaAuthService],
+  exports: [ProkeralaService, ProkeralaAuthService, ProkeralaFetchService],
 })
 export class ProkeralaModule {}

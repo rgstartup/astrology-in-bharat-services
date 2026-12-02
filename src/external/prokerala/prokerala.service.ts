@@ -3,6 +3,8 @@ import { PROKERALA_ROUTES } from "./prokerala.routes";
 import { ProkeralaFetchService } from "./fetch.service";
 import {
   BirthDetailsResponse,
+  ChoghadiyaResponse,
+  ChoghadiyaTiming,
   DailyHoroscopeResponse,
   FestivalsResponse,
   KundliMatchingAdvancedResponse,
@@ -28,7 +30,10 @@ export interface ProkeralaPersonParam {
 export class ProkeralaService {
   constructor(private readonly fetchService: ProkeralaFetchService) {}
 
-  async getGunaMilan(girl: ProkeralaPersonParam, boy: ProkeralaPersonParam): Promise<KundliMatchingResponse> {
+  async getGunaMilan(
+    girl: ProkeralaPersonParam,
+    boy: ProkeralaPersonParam,
+  ): Promise<KundliMatchingResponse> {
     const params = new URLSearchParams({
       ayanamsa: "1", // Lahiri
       girl_dob: girl.datetime,
@@ -44,7 +49,10 @@ export class ProkeralaService {
     );
   }
 
-  async getDailyHoroscope(sign: string, lang: string = "en"): Promise<DailyHoroscopeResponse> {
+  async getDailyHoroscope(
+    sign: string,
+    lang: string = "en",
+  ): Promise<DailyHoroscopeResponse> {
     const todayStr = new Date().toISOString().split("T")[0];
     const cacheKey = `prokerala:daily-horoscope:${sign}:${lang}:${todayStr}`;
     const today = new Date().toISOString();
@@ -161,14 +169,12 @@ export class ProkeralaService {
     );
   }
 
-  async getPanchangDaily(
-    params: {
-      datetime: string;
-      lat: string;
-      lon: string;
-      lang?: string;
-    },
-  ): Promise<PanchangAdvancedResponse> {
+  async getPanchangDaily(params: {
+    datetime: string;
+    lat: string;
+    lon: string;
+    lang?: string;
+  }): Promise<PanchangAdvancedResponse> {
     const queryParams = new URLSearchParams({
       ayanamsa: "1",
       datetime: params.datetime,
@@ -204,5 +210,52 @@ export class ProkeralaService {
     return this.fetchService.fetch<FestivalsResponse>(
       `${PROKERALA_ROUTES.festivals}?${queryParams.toString()}`,
     );
+  }
+
+  async getChoghadiya(params: {
+    datetime: string;
+    lat: string;
+    lon: string;
+    lang?: string;
+    requestedDatetime?: string; // Original requested date for transformation
+  }): Promise<ChoghadiyaResponse> {
+    const queryParams = new URLSearchParams({
+      ayanamsa: "1",
+      datetime: params.datetime,
+      coordinates: `${params.lat},${params.lon}`,
+      la: params.lang || "en",
+    });
+
+    const dateStr = params.datetime.split("T")[0];
+    const cacheKey = `prokerala:choghadiya:${dateStr}:${params.lat}:${params.lon}:${params.lang || "en"}`;
+
+    const url = `${PROKERALA_ROUTES.choghadiya}?${queryParams.toString()}`;
+
+    const response = await this.fetchService.fetch<ChoghadiyaResponse>(url, {
+      cacheKey,
+    });
+
+    // In development/sandbox, transform response dates to match requested date
+    if (process.env.NODE_ENV !== "production" && params.requestedDatetime && response.data?.muhurat) {
+      const requestedDate = new Date(params.requestedDatetime);
+      const requestedDateStr = requestedDate.toISOString().split("T")[0];
+
+      response.data.muhurat = response.data.muhurat.map((period: ChoghadiyaTiming) => {
+        const startDate = new Date(period.start);
+        const endDate = new Date(period.end);
+
+        // Preserve the time portion, replace with requested date
+        const startTimeStr = startDate.toISOString().split("T")[1];
+        const endTimeStr = endDate.toISOString().split("T")[1];
+
+        return {
+          ...period,
+          start: `${requestedDateStr}T${startTimeStr}`,
+          end: `${requestedDateStr}T${endTimeStr}`,
+        };
+      });
+    }
+
+    return response;
   }
 }

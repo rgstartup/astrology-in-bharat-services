@@ -47,7 +47,7 @@ export interface Message {
 
 export interface Timing {
   start: string; // ISO 8601 date-time
-  end: string;   // ISO 8601 date-time
+  end: string; // ISO 8601 date-time
 }
 
 export interface Muhurat {
@@ -406,7 +406,7 @@ export interface SadeSatiTransit {
   saturn_sign: string;
   phase: string;
   start: string; // DateTime
-  end: string;   // DateTime
+  end: string; // DateTime
   is_retrograde: string | null;
   description: string;
 }
@@ -499,7 +499,9 @@ export interface DailyHoroscopeResponse extends ProkeralaApiResponse<DailyHorosc
 // Planet Positions (array of PlanetPosition)
 // ─────────────────────────────────────────────────────────────────────────────
 
-export interface PlanetPositionsResponse extends ProkeralaApiResponse<PlanetPosition[]> {}
+export interface PlanetPositionsResponse extends ProkeralaApiResponse<
+  PlanetPosition[]
+> {}
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Festivals (array of festival items)
@@ -520,7 +522,11 @@ export interface FestivalsResponse extends ProkeralaApiResponse<Festival[]> {}
 
 export interface ProkeralaPersonParam {
   datetime: string; // ISO 8601
-  location?: { lat: string | number; lon: string | number; tz: string | number };
+  location?: {
+    lat: string | number;
+    lon: string | number;
+    tz: string | number;
+  };
   lat?: string | number;
   lon?: string | number;
   tz?: string | number;
@@ -532,7 +538,7 @@ export interface KundliMatchingRequest {
   girl_dob: string;
   boy_coordinates: string;
   boy_dob: string;
-  la?: 'en' | 'hi' | 'ta' | 'te' | 'ml' | 'kn' | 'bn' | 'mr' | 'gu' | 'pa';
+  la?: "en" | "hi" | "ta" | "te" | "ml" | "kn" | "bn" | "mr" | "gu" | "pa";
 }
 
 export interface PanchangRequest {

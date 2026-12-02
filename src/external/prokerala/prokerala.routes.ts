@@ -1,4 +1,4 @@
-export const PROKERALA_BASE_URL = 'https://api.prokerala.com';
+export const PROKERALA_BASE_URL = "https://api.prokerala.com";
 
 export const PROKERALA_ROUTES = {
   token: `${PROKERALA_BASE_URL}/token`,
@@ -10,4 +10,5 @@ export const PROKERALA_ROUTES = {
   panchangAdvanced: `${PROKERALA_BASE_URL}/v2/astrology/panchang/advanced`,
   planetPosition: `${PROKERALA_BASE_URL}/v2/astrology/planet-position`,
   festivals: `${PROKERALA_BASE_URL}/v2/astrology/festivals`,
+  choghadiya: `${PROKERALA_BASE_URL}/v2/astrology/choghadiya`,
 } as const;

@@ -20,6 +20,7 @@ import { GetMangalDoshaDto } from "../dto/get-mangal-dosha.dto";
 import { GetBirthDetailsDto } from "../dto/get-birth-details.dto";
 import { GetPanchangDto } from "../dto/get-panchang.dto";
 import { GetPlanetaryPositionsDto } from "../dto/get-planetary-positions.dto";
+import { GetChoghadiyaDto } from "../dto/get-choghadiya.dto";
 import { GetLuckyStatsDto } from "../dto/get-lucky-stats.dto";
 import { GetKundliMatchingDto } from "../dto/get-kundli-matching.dto";
 import { GenerateKundliReportDto } from "../dto/generate-kundli-report.dto";
@@ -64,6 +65,11 @@ export class AstrologyController {
     @Query() query: GetPlanetaryPositionsDto,
   ): Promise<unknown> {
     return this.astrologyService.getPlanetaryPositions(query);
+  }
+
+  @Get("choghadiya")
+  async getChoghadiya(@Query() query: GetChoghadiyaDto): Promise<unknown> {
+    return this.astrologyService.getChoghadiya(query);
   }
 
   @Get("lucky-stats")

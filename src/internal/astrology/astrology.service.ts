@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { GetGunaMilanUseCase } from './use-cases/get-guna-milan.use-case';
-import { GetDailyHoroscopeUseCase } from './use-cases/get-daily-horoscope.use-case';
-import { GetMangalDoshaUseCase } from './use-cases/get-mangal-dosha.use-case';
-import { GetBirthDetailsUseCase } from './use-cases/get-birth-details.use-case';
-import { GetKundliMatchingUseCase } from './use-cases/get-kundli-matching.use-case';
-import { GetPanchangUseCase } from './use-cases/get-panchang.use-case';
-import { GetPlanetaryPositionsUseCase } from './use-cases/get-planetary-positions.use-case';
+import { GetGunaMilanUseCase } from './use-cases/prokerala/get-guna-milan.usecase';
+import { GetDailyHoroscopeUseCase } from './use-cases/prokerala/get-daily-horoscope.usecase';
+import { GetMangalDoshaUseCase } from './use-cases/prokerala/get-mangal-dosha.usecase';
+import { GetBirthDetailsUseCase } from './use-cases/prokerala/get-birth-details.usecase';
+import { GetKundliMatchingUseCase } from './use-cases/prokerala/get-kundli-matching.usecase';
+import { GetPanchangUseCase } from './use-cases/prokerala/get-panchang.usecase';
+import { GetPlanetaryPositionsUseCase } from './use-cases/prokerala/get-planetary-positions.usecase';
+import { GetChoghadiyaUseCase } from './use-cases/prokerala/get-choghadiya.usecase';
 import { GetLuckyStatsUseCase } from './use-cases/get-lucky-stats.use-case';
 import { GenerateAndSaveKundliReportUseCase } from './use-cases/generate-and-save-kundli-report.use-case';
 import { GetMyKundliReportsUseCase } from './use-cases/get-my-kundli-reports.use-case';
@@ -20,6 +21,7 @@ import { GetMangalDoshaDto } from './dto/get-mangal-dosha.dto';
 import { GetBirthDetailsDto } from './dto/get-birth-details.dto';
 import { GetPanchangDto } from './dto/get-panchang.dto';
 import { GetPlanetaryPositionsDto } from './dto/get-planetary-positions.dto';
+import { GetChoghadiyaDto } from './dto/get-choghadiya.dto';
 import { GetLuckyStatsDto } from './dto/get-lucky-stats.dto';
 import { GetKundliMatchingDto } from './dto/get-kundli-matching.dto';
 import { GenerateKundliReportDto } from './dto/generate-kundli-report.dto';
@@ -34,6 +36,7 @@ export class AstrologyService {
     private readonly getKundliMatchingUseCase: GetKundliMatchingUseCase,
     private readonly getPanchangUseCase: GetPanchangUseCase,
     private readonly getPlanetaryPositionsUseCase: GetPlanetaryPositionsUseCase,
+    private readonly getChoghadiyaUseCase: GetChoghadiyaUseCase,
     private readonly getLuckyStatsUseCase: GetLuckyStatsUseCase,
     private readonly generateAndSaveKundliReportUseCase: GenerateAndSaveKundliReportUseCase,
     private readonly getMyKundliReportsUseCase: GetMyKundliReportsUseCase,
@@ -50,7 +53,20 @@ export class AstrologyService {
   }
 
   async getGunaMilan(dto: GetGunaMilanDto): Promise<unknown> {
-    return this.getGunaMilanUseCase.execute(dto);
+    return this.getGunaMilanUseCase.execute({
+      girl: {
+        datetime: dto.girl_dob,
+        lat: dto.girl_lat,
+        lon: dto.girl_lon,
+        tz: dto.girl_tz,
+      },
+      boy: {
+        datetime: dto.boy_dob,
+        lat: dto.boy_lat,
+        lon: dto.boy_lon,
+        tz: dto.boy_tz,
+      },
+    });
   }
 
   async getDailyHoroscope(dto: GetDailyHoroscopeDto): Promise<unknown> {
@@ -73,8 +89,26 @@ export class AstrologyService {
     return this.getPlanetaryPositionsUseCase.execute(dto);
   }
 
+  async getChoghadiya(dto: GetChoghadiyaDto): Promise<unknown> {
+    return this.getChoghadiyaUseCase.execute(dto);
+  }
+
   async getKundliMatching(dto: GetKundliMatchingDto): Promise<unknown> {
-    return this.getKundliMatchingUseCase.execute(dto);
+    return this.getKundliMatchingUseCase.execute({
+      girl: {
+        datetime: dto.girl_dob,
+        lat: dto.girl_lat,
+        lon: dto.girl_lon,
+        tz: dto.girl_tz,
+      },
+      boy: {
+        datetime: dto.boy_dob,
+        lat: dto.boy_lat,
+        lon: dto.boy_lon,
+        tz: dto.boy_tz,
+      },
+      ayanamsa: dto.ayanamsa,
+    });
   }
 
   getLuckyStats(dto: GetLuckyStatsDto) {

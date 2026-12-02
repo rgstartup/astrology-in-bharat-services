@@ -1,9 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ProkeralaFetchService } from "@/external/prokerala/fetch.service";
 import { PROKERALA_ROUTES } from "@/external/prokerala/prokerala.routes";
-import {
-  DailyHoroscopeResponse,
-} from "@/external/prokerala/contracts/prokerala-api.contracts";
+import { DailyHoroscopeResponse } from "@/external/prokerala/contracts/prokerala-api.contracts";
 
 /**
  * Use case: fetch daily horoscope for a zodiac sign.
@@ -19,7 +17,7 @@ export class GetDailyHoroscopeUseCase {
     lang?: string;
   }): Promise<DailyHoroscopeResponse> {
     const { sign, lang = "en" } = params;
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = new Date().toISOString();
     const cacheKey = `prokerala:daily-horoscope:${sign}:${lang}:${todayStr}`;
 
     const url = `${PROKERALA_ROUTES.dailyHoroscopeAdvanced}?sign=${sign}&datetime=${todayStr}&type=all&lang=${lang}`;
