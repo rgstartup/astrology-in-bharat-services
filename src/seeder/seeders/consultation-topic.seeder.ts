@@ -1,12 +1,26 @@
 import { Seeder } from 'typeorm-extension';
 import { DataSource } from 'typeorm';
-import { ConsultationTopic } from '../../internal/consultation/consultation/entities/consultation_topic.entity';
 
+interface SeedConsultationTopic {
+  title: string;
+  slug: string;
+  description: string;
+  sort_order: number;
+  is_active: boolean;
+}
+
+/**
+ * Seeds canonical consultation topics into `taxonomy.consultation_topics`.
+ */
 export class ConsultationTopicSeeder implements Seeder {
+  /**
+   * Upserts the default consultation topics keyed by unique `slug`.
+   *
+   * @param {DataSource} dataSource - Active TypeORM DataSource used by the seeder runner.
+   * @returns {Promise<void>}
+   */
   async run(dataSource: DataSource): Promise<void> {
-    const topicRepository = dataSource.getRepository(ConsultationTopic);
-
-    const topics = [
+    const topics: SeedConsultationTopic[] = [
       {
         title: 'Love & Relationships',
         slug: 'love-relationships',
@@ -65,30 +79,31 @@ export class ConsultationTopicSeeder implements Seeder {
       },
     ];
 
-    let createdCount = 0;
-    let updatedCount = 0;
-
-    for (const topicData of topics) {
-      const existing = await topicRepository.findOne({
-        where: { slug: topicData.slug },
-      });
-
-      if (!existing) {
-        const item = topicRepository.create(topicData);
-        await topicRepository.save(item);
-        createdCount++;
-      } else {
-        existing.title = topicData.title;
-        existing.description = topicData.description;
-        existing.sort_order = topicData.sort_order;
-        existing.is_active = topicData.is_active;
-        await topicRepository.save(existing);
-        updatedCount++;
-      }
+    for (const topic of topics) {
+      await dataSource.query(
+        `
+        INSERT INTO taxonomy.consultation_topics
+          (title, slug, description, is_active, sort_order, updated_at)
+        VALUES ($1, $2, $3, $4, $5, NOW())
+        ON CONFLICT (slug) DO UPDATE SET
+          title = EXCLUDED.title,
+          description = EXCLUDED.description,
+          is_active = EXCLUDED.is_active,
+          sort_order = EXCLUDED.sort_order,
+          updated_at = NOW()
+        `,
+        [
+          topic.title,
+          topic.slug,
+          topic.description,
+          topic.is_active,
+          topic.sort_order,
+        ],
+      );
     }
 
     console.log(
-      `[ConsultationTopicSeeder] Finished. Created: ${createdCount}, Updated: ${updatedCount} (Total: ${topics.length}).`,
+      `[ConsultationTopicSeeder] Finished. Upserted ${topics.length} topics into taxonomy.consultation_topics.`,
     );
   }
 }

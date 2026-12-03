@@ -1,49 +1,81 @@
-import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { ConsultationTopic } from '../entities/consultation_topic.entity';
-import { GetConsultationTopicsDto } from '../dto/get-consultation-topics.dto';
-import { PaginatedResponseDto } from '../../../../shared/dto/paginated-response.dto';
+import { Inject, Injectable } from '@nestjs/common';
+import { and, asc, count, desc, eq, ilike, or, type SQL } from 'drizzle-orm';
+import { DRIZZLE } from '@/core/drizzledb/drizzle.constants';
+import type { DrizzleDb } from '@/core/drizzledb/drizzle.types';
+import {
+  consultationTopics,
+  type ConsultationTopicRow,
+} from '@/core/drizzledb/schema/taxonomy';
+import { GetConsultationTopicsDto } from '@/internal/consultation/consultation/dto/get-consultation-topics.dto';
+import { ApiResponse, PaginatedApiResponse } from '@/shared/http/responses';
 
+const SORT_COLUMNS = {
+  sort_order: consultationTopics.sort_order,
+  title: consultationTopics.title,
+  created_at: consultationTopics.created_at,
+} as const;
+
+/**
+ * Queries the canonical `taxonomy.consultation_topics` catalog with
+ * filtering, sorting, and pagination.
+ */
 @Injectable()
 export class GetConsultationTopicsUseCase {
-  constructor(
-    @InjectRepository(ConsultationTopic)
-    private readonly topicRepo: Repository<ConsultationTopic>,
-  ) {}
+  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) {}
 
-  async execute(dto: GetConsultationTopicsDto) {
-    const query = this.topicRepo.createQueryBuilder('topic');
+  /**
+   * Lists consultation topics matching the provided filter and pagination options.
+   *
+   * @param {GetConsultationTopicsDto} dto - Query filters, sort options, and pagination bounds.
+   * @returns {Promise<PaginatedApiResponse<ConsultationTopicRow>>} Symmetric paginated topic response.
+   * @throws {Error} Propagates database query errors.
+   */
+  async execute(
+    dto: GetConsultationTopicsDto,
+  ): Promise<PaginatedApiResponse<ConsultationTopicRow>> {
+    const conditions: SQL[] = [
+      eq(consultationTopics.is_active, dto.is_active ?? true),
+    ];
 
-    // Default to active topics for public listing unless explicitly queried
-    if (dto.is_active !== undefined) {
-      query.andWhere('topic.is_active = :isActive', {
-        isActive: dto.is_active,
-      });
-    } else {
-      query.andWhere('topic.is_active = true');
-    }
-
-    if (dto.search && dto.search.trim()) {
-      const searchPattern = `%${dto.search.trim().toLowerCase()}%`;
-      query.andWhere(
-        '(LOWER(topic.title) LIKE :search OR LOWER(topic.description) LIKE :search OR LOWER(topic.slug) LIKE :search)',
-        { search: searchPattern },
+    const trimmedSearch = dto.search?.trim();
+    if (trimmedSearch) {
+      const pattern = `%${trimmedSearch}%`;
+      const searchCondition = or(
+        ilike(consultationTopics.title, pattern),
+        ilike(consultationTopics.description, pattern),
+        ilike(consultationTopics.slug, pattern),
       );
+      if (searchCondition) {
+        conditions.push(searchCondition);
+      }
     }
 
-    const sortBy = dto.sort_by || 'sort_order';
-    const orderDirection = (dto.order || 'ASC').toUpperCase() as 'ASC' | 'DESC';
+    const whereClause = and(...conditions);
+    const sortKey = dto.sort_by ?? 'sort_order';
+    const sortColumn = SORT_COLUMNS[sortKey];
+    const orderDirection =
+      (dto.order ?? 'ASC').toUpperCase() === 'DESC' ? desc : asc;
+    const orderByClauses =
+      sortKey === 'sort_order'
+        ? [orderDirection(sortColumn)]
+        : [orderDirection(sortColumn), asc(consultationTopics.sort_order)];
 
-    query.orderBy(`topic.${sortBy}`, orderDirection);
-    if (sortBy !== 'sort_order') {
-      query.addOrderBy('topic.sort_order', 'ASC');
-    }
+    const [items, countRows] = await Promise.all([
+      this.db
+        .select()
+        .from(consultationTopics)
+        .where(whereClause)
+        .orderBy(...orderByClauses)
+        .limit(dto.limit)
+        .offset(dto.offset),
+      this.db
+        .select({ total: count() })
+        .from(consultationTopics)
+        .where(whereClause),
+    ]);
 
-    query.skip(dto.offset).take(dto.limit);
+    const total = Number(countRows[0]?.total ?? 0);
 
-    const [items, total] = await query.getManyAndCount();
-
-    return PaginatedResponseDto.from(items, total, dto);
+    return ApiResponse.paginated(items, dto.page, dto.limit, total);
   }
 }
