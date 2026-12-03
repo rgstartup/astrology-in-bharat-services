@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from "@nestjs/common";
 import {
   and,
   asc,
@@ -8,14 +8,13 @@ import {
   ilike,
   inArray,
   or,
-  sql,
   type SQL,
-} from 'drizzle-orm';
-import { DRIZZLE } from '../../../../../core/drizzledb/drizzle.constants';
-import type { DrizzleDb } from '../../../../../core/drizzledb/drizzle.types';
-import { expertAccounts, specializations } from '../../../../../core/drizzledb/schema';
-import { GetSpecializationsDto } from '../dto/request/get-specializations.dto';
-import { PaginatedResponseDto } from '../../../../../shared/dto/paginated-response.dto';
+} from "drizzle-orm";
+import { DRIZZLE } from "@/core/drizzledb/drizzle.constants";
+import type { DrizzleDb } from "@/core/drizzledb/drizzle.types";
+import { expertAccounts, specializations } from "@/core/drizzledb/schema";
+import { GetSpecializationsDto } from "../dto/request/get-specializations.dto";
+import { ApiResponse } from "@/shared/http/responses";
 
 const sortColumns = {
   sort_order: specializations.sort_order,
@@ -32,9 +31,9 @@ export class GetSpecializationsUseCase {
     const where = this.listWhere(dto);
 
     const sortCol =
-      sortColumns[dto.sort_by ?? 'sort_order'] ?? specializations.sort_order;
+      sortColumns[dto.sort_by ?? "sort_order"] ?? specializations.sort_order;
     const direction =
-      (dto.order ?? 'ASC').toUpperCase() === 'DESC' ? desc : asc;
+      (dto.order ?? "ASC").toUpperCase() === "DESC" ? desc : asc;
     const orderBy =
       sortCol === specializations.sort_order
         ? [direction(sortCol)]
@@ -53,7 +52,7 @@ export class GetSpecializationsUseCase {
       .from(specializations)
       .where(where);
 
-    return PaginatedResponseDto.from(items, total, dto);
+    return ApiResponse.paginated(items, dto.page, dto.limit, total);
   }
 
   async getAvailableForExpert(expertId: number) {
