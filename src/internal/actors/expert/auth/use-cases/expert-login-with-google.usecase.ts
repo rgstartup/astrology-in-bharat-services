@@ -137,10 +137,15 @@ export class ExpertLoginWithGoogleUseCase {
         avatarMediaId = savedMedia.id;
       }
 
+      const givenName = dto.oauthProfile?.name?.givenName?.trim() || null;
+      const familyName = dto.oauthProfile?.name?.familyName?.trim() || null;
+
       const [newUser] = await tx
         .insert(users)
         .values({
           email: dto.email,
+          first_name: givenName,
+          last_name: familyName,
           full_name: dto.full_name,
           name: dto.full_name,
           avatar: avatarUrl,
@@ -181,6 +186,8 @@ export class ExpertLoginWithGoogleUseCase {
       .insert(expertAccounts)
       .values({
         user_id: user.id,
+        first_name: user.first_name,
+        last_name: user.last_name,
         name: user.full_name || user.name,
         email: user.email,
         avatar: user.avatar,

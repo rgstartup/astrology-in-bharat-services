@@ -58,7 +58,11 @@ export class CompleteExpertRegisterDto {
 
   @IsString()
   @IsNotEmpty()
-  name!: string;
+  first_name!: string;
+
+  @IsOptional()
+  @IsString()
+  last_name?: string;
 
   @IsOptional()
   @IsString()

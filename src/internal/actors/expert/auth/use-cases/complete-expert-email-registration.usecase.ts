@@ -41,11 +41,17 @@ export class CompleteExpertEmailRegistrationUseCase {
       const hashedPassword = await this.hasher.hash(dto.password);
       const emailVerifiedAt = new Date();
 
+      const firstName = dto.first_name.trim();
+      const lastName = dto.last_name?.trim() || null;
+      const fullName = [firstName, lastName].filter(Boolean).join(' ');
+
       await tx
         .update(users)
         .set({
-          full_name: dto.name,
-          name: dto.name,
+          first_name: firstName,
+          last_name: lastName,
+          full_name: fullName,
+          name: fullName,
           password: hashedPassword,
           email_verified_at: emailVerifiedAt,
           updated_at: new Date(),
@@ -54,13 +60,22 @@ export class CompleteExpertEmailRegistrationUseCase {
 
       const updatedUser: UserRow = {
         ...user,
-        full_name: dto.name,
-        name: dto.name,
+        first_name: firstName,
+        last_name: lastName,
+        full_name: fullName,
+        name: fullName,
         password: hashedPassword,
         email_verified_at: emailVerifiedAt,
       };
 
-      const account = await this.createOrUpdateAccount(tx, updatedUser, dto);
+      const account = await this.createOrUpdateAccount(
+        tx,
+        updatedUser,
+        dto,
+        firstName,
+        lastName,
+        fullName,
+      );
       const [accessToken, refresh] = await Promise.all([
         this.tokenCrypto.createAccessToken({
           sub: account.id,
@@ -161,6 +176,9 @@ export class CompleteExpertEmailRegistrationUseCase {
     tx: DrizzleTx,
     user: UserRow,
     dto: CompleteExpertRegisterDto,
+    firstName: string,
+    lastName: string | null,
+    fullName: string,
   ): Promise<ExpertAccountRow> {
     const [existingAccount] = await tx
       .select()
@@ -172,7 +190,9 @@ export class CompleteExpertEmailRegistrationUseCase {
       const [updated] = await tx
         .update(expertAccounts)
         .set({
-          name: dto.name,
+          first_name: firstName,
+          last_name: lastName,
+          name: fullName,
           email: user.email,
           avatar: user.avatar,
           phone: dto.phone ?? existingAccount.phone,
@@ -193,7 +213,9 @@ export class CompleteExpertEmailRegistrationUseCase {
       .insert(expertAccounts)
       .values({
         user_id: user.id,
-        name: dto.name,
+        first_name: firstName,
+        last_name: lastName,
+        name: fullName,
         email: user.email,
         avatar: user.avatar,
         phone: dto.phone,

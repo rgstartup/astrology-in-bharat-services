@@ -22,8 +22,8 @@ export class UpdateExpertAccountUseCase {
         .limit(1);
       if (!account) throw new NotFoundException('Expert account not found');
 
-      // Non-column DTO props (`full_name` handled below; `addresses`, `expert`,
-      // `first_name`, `last_name` have no column in expert.account) must not reach `.set()`.
+      // Non-column DTO props (`full_name` handled below; `addresses`, `expert`)
+      // must not reach `.set()`.
       const {
         full_name,
         first_name,
@@ -41,6 +41,12 @@ export class UpdateExpertAccountUseCase {
       const set: Record<string, unknown> = {};
       for (const [key, value] of Object.entries(rest)) {
         if (value !== undefined) set[key] = value;
+      }
+      if (first_name !== undefined) {
+        set.first_name = first_name;
+      }
+      if (last_name !== undefined) {
+        set.last_name = last_name;
       }
       if (languages !== undefined) {
         set.languages = Array.isArray(languages)
@@ -63,6 +69,17 @@ export class UpdateExpertAccountUseCase {
       }
       if (full_name !== undefined) {
         set.name = full_name;
+      } else if (first_name !== undefined || last_name !== undefined) {
+        const nextFirst =
+          first_name !== undefined ? String(first_name ?? '') : (account.first_name ?? '');
+        const nextLast =
+          last_name !== undefined ? String(last_name ?? '') : (account.last_name ?? '');
+        const derivedName = [nextFirst.trim(), nextLast.trim()]
+          .filter(Boolean)
+          .join(' ');
+        if (derivedName) {
+          set.name = derivedName;
+        }
       }
 
       let updated = account;

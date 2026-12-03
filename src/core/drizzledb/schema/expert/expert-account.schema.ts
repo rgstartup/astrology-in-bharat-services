@@ -28,6 +28,8 @@ export const expertAccounts = expertSchema.table('account', {
     .references(() => users.id, { onDelete: 'cascade' }),
   uid: text('uid').unique(),
   is_blocked: boolean('is_blocked').notNull().default(false),
+  first_name: varchar('first_name', { length: 255 }),
+  last_name: varchar('last_name', { length: 255 }),
   name: varchar('name', { length: 255 }),
   email: varchar('email', { length: 255 }),
   /** @deprecated Use `avatar_id` + media relation instead. */
