@@ -38,6 +38,7 @@ export class ConsultationController {
   ) {}
 
   /**
+   * @deprecated Use `GET /v1/client/consultations/history` for client consultation history.
    * Retrieves paginated unified consultation history for current client or expert.
    *
    * @param profileId - Profile ID of current user.

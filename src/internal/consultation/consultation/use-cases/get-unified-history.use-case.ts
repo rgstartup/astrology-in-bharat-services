@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, Logger } from '@nestjs/common';
 import { and, count, desc, eq, inArray, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { DRIZZLE } from '@/core/drizzledb/drizzle.constants';
@@ -27,16 +27,20 @@ const clientUsers = alias(users, 'client_users');
 const expertUsers = alias(users, 'expert_users');
 
 /**
+ * @deprecated Use actor-scoped history endpoints (`GET /v1/client/consultations/history`) instead.
  * Retrieves unified consultation history across chat, voice, and video modes.
  */
 @Injectable()
 export class GetUnifiedHistoryUseCase {
+  private readonly logger = new Logger(GetUnifiedHistoryUseCase.name);
+
   constructor(
     @Inject(DRIZZLE)
     private readonly db: DrizzleDb,
   ) {}
 
   /**
+   * @deprecated Use `GetConsultationHistoryUseCase` in `actors/client/consultation` instead.
    * Fetches paginated consultation history for client or expert.
    *
    * @param profileId - ID of the client or expert profile.
@@ -49,6 +53,9 @@ export class GetUnifiedHistoryUseCase {
     isExpert: boolean,
     dto: GetUnifiedHistoryDto,
   ): Promise<{ data: ConsultationHistoryDto[]; totalCount: number }> {
+    this.logger.warn(
+      'GetUnifiedHistoryUseCase is deprecated; migrate callers to actor-scoped history endpoints.',
+    );
     const limitNum = Math.min(Math.max(1, dto.limit ?? 20), 100);
     const offsetNum = Math.max(0, dto.offset ?? 0);
     const search = dto.search?.trim();

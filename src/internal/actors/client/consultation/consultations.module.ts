@@ -19,6 +19,7 @@ import { GetVoiceTokenUsecase } from "./voice/use-cases/get-voice-token.usecase"
 import { InitiateConsultationUsecase } from "@/internal/consultation/room/initiate-consultation.usecase";
 import { ClientReviewsModule } from "./reviews/client-reviews.module";
 import { GetConsultationSummaryUseCase } from "./use-cases/get-consultation-summary.use-case";
+import { GetConsultationHistoryUseCase } from "./use-cases/get-consultation-history.use-case";
 
 /**
  * Single client consultation module (chat + voice + unified initiate).
@@ -55,6 +56,7 @@ import { GetConsultationSummaryUseCase } from "./use-cases/get-consultation-summ
     GetVoiceTokenUsecase,
     InitiateConsultationUsecase,
     GetConsultationSummaryUseCase,
+    GetConsultationHistoryUseCase,
   ],
   exports: [ClientChatService, ClientVoiceService, ClientConsultationService],
 })

@@ -6,6 +6,7 @@ import {
   Param,
   ParseIntPipe,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ClientJwtAuthGuard } from '@/internal/actors/client/auth/guards/auth.guard';
@@ -13,6 +14,8 @@ import { CurrentClient } from '@/internal/actors/client/auth/decorators/current-
 import { ApiResponse } from '@/shared/http/responses';
 import { ClientConsultationService } from '../consultation.service';
 import { GetConsultationSummaryUseCase } from '../use-cases/get-consultation-summary.use-case';
+import { GetConsultationHistoryUseCase } from '../use-cases/get-consultation-history.use-case';
+import { GetConsultationHistoryDto } from '../dto/get-consultation-history.dto';
 import {
   InitiateConsultationDto,
   InitiateConsultationResponseDto,
@@ -27,6 +30,7 @@ export class ClientConsultationController {
   constructor(
     private readonly consultationService: ClientConsultationService,
     private readonly getConsultationSummaryUseCase: GetConsultationSummaryUseCase,
+    private readonly getConsultationHistoryUseCase: GetConsultationHistoryUseCase,
   ) {}
 
   /**
@@ -50,6 +54,22 @@ export class ClientConsultationController {
       dto.mode,
       dto?.consultation_id,
     );
+  }
+
+  /**
+   * Retrieves paginated consultation history for the authenticated client.
+   *
+   * @param clientId - ID of the requesting client (from JWT).
+   * @param dto - Pagination and filter query options.
+   * @returns Symmetric paginated consultation history envelope.
+   */
+  @Get('history')
+  @Header('Cache-Control', 'no-store')
+  async getHistory(
+    @CurrentClient('id') clientId: number,
+    @Query() dto: GetConsultationHistoryDto,
+  ) {
+    return this.getConsultationHistoryUseCase.execute(clientId, dto);
   }
 
   /**
