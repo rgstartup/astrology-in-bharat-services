@@ -56,12 +56,15 @@ export const clientAccounts = clientSchema.table('account', {
   preferences: jsonb('preferences')
     .$type<ClientPreferences | null>()
     .default({}),
-  /** Consolidated metadata: consultation_topics, specializations, professions (slug arrays). */
+  /** Consolidated metadata: consultation_topics, specializations, professions (slug arrays) and client preferences. */
   metadata: jsonb('metadata')
     .$type<{
       consultation_topics?: string[];
       specializations?: string[];
       professions?: string[];
+      languages?: string[];
+      communication_channel?: 'chat' | 'call' | 'both';
+      receive_daily_panchang?: boolean;
     } | null>()
     .default({}),
   /** @deprecated Use `preferences` instead. */

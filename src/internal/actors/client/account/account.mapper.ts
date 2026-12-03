@@ -29,6 +29,7 @@ export interface ClientAccountDetails extends Pick<
   | 'about_me'
   | 'status'
   | 'preferences'
+  | 'metadata'
   | 'gender'
   | 'phone'
   | 'phone_verified_at'

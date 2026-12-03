@@ -12,6 +12,39 @@ import {
 } from 'class-validator';
 import { PartialType } from '@nestjs/mapped-types';
 
+/**
+ * Consolidated slug-based client account metadata and preferences.
+ */
+export class ClientAccountMetadataDto {
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  consultation_topics?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  specializations?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  professions?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  languages?: string[];
+
+  @IsOptional()
+  @IsEnum(['chat', 'call', 'both'])
+  communication_channel?: 'chat' | 'call' | 'both';
+
+  @IsOptional()
+  @IsBoolean()
+  receive_daily_panchang?: boolean;
+}
+
 export class ClientPreferencesDto {
   @IsOptional()
   @IsArray()
@@ -95,6 +128,11 @@ export class ClientAccountDto {
   @ValidateNested()
   @Type(() => ClientPreferencesDto)
   preferences?: ClientPreferencesDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ClientAccountMetadataDto)
+  metadata?: ClientAccountMetadataDto;
 
   @IsOptional()
   @IsString()

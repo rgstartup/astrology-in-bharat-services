@@ -90,6 +90,14 @@ export class UpdateAccountUseCase {
         };
       }
 
+      // Merge metadata (slug arrays & preferences) instead of overwriting
+      if (scalarFields.metadata !== undefined) {
+        accountPatch.metadata = {
+          ...(account.metadata as Record<string, unknown> | null),
+          ...(scalarFields.metadata as Record<string, unknown>),
+        };
+      }
+
       // Apply remaining scalar fields (whitelisted to real columns)
       const scalarPatch = this.pickScalarFields(scalarFields);
       Object.assign(accountPatch, scalarPatch);
@@ -157,11 +165,14 @@ export class UpdateAccountUseCase {
 
   /**
    * Whitelist of DTO scalar fields mapped 1:1 to `client.account` columns.
-   * Handled elsewhere (and excluded here): full_name, preferences,
+   * Handled elsewhere (and excluded here): full_name, preferences, metadata,
    * avatar, avatar_id, addresses.
    */
   private pickScalarFields(
-    dto: Omit<UpdateClientAccountDto, 'preferences' | 'avatar' | 'avatar_id'>,
+    dto: Omit<
+      UpdateClientAccountDto,
+      'preferences' | 'metadata' | 'avatar' | 'avatar_id'
+    >,
   ): Partial<typeof clientAccounts.$inferInsert> {
     const patch: Partial<typeof clientAccounts.$inferInsert> = {};
 

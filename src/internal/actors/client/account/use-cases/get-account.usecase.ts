@@ -37,6 +37,7 @@ export class GetAccountUseCase {
             about_me: clientAccounts.about_me,
             status: clientAccounts.status,
             preferences: clientAccounts.preferences,
+            metadata: clientAccounts.metadata,
             gender: clientAccounts.gender,
             phone: clientAccounts.phone,
             phone_verified_at: clientAccounts.phone_verified_at,

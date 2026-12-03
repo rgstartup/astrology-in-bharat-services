@@ -10,6 +10,7 @@ import type { DrizzleDb } from '@/core/drizzledb/drizzle.types';
 import {
   clientAccounts,
   consultations,
+  consultationTopics,
   legacyConsultationTopics,
   type ConsultationNoteEntry,
 } from '@/core/drizzledb/schema';
@@ -92,6 +93,7 @@ export class GetExpertSessionDossierUseCase {
         time_of_birth: clientAccounts.time_of_birth,
         place_of_birth: clientAccounts.place_of_birth,
         preferences: clientAccounts.preferences,
+        metadata: clientAccounts.metadata,
       })
       .from(clientAccounts)
       .where(eq(clientAccounts.id, consultation.client_id))
@@ -101,21 +103,36 @@ export class GetExpertSessionDossierUseCase {
       throw new NotFoundException('Client account not found');
     }
 
+    const topicSlugs = Array.isArray(client.metadata?.consultation_topics)
+      ? client.metadata.consultation_topics.filter(
+          (slug): slug is string => typeof slug === 'string' && slug.length > 0,
+        )
+      : [];
+
     const topicIds = Array.isArray(client.preferences?.topics)
       ? client.preferences.topics.filter((id): id is number => typeof id === 'number')
       : [];
 
-    const favTopics =
-      topicIds.length > 0
-        ? await this.db
-            .select({
-              id: legacyConsultationTopics.id,
-              title: legacyConsultationTopics.title,
-              slug: legacyConsultationTopics.slug,
-            })
-            .from(legacyConsultationTopics)
-            .where(inArray(legacyConsultationTopics.id, topicIds))
-        : [];
+    let favTopics: Array<{ id: number; title: string; slug: string }> = [];
+    if (topicSlugs.length > 0) {
+      favTopics = await this.db
+        .select({
+          id: consultationTopics.id,
+          title: consultationTopics.title,
+          slug: consultationTopics.slug,
+        })
+        .from(consultationTopics)
+        .where(inArray(consultationTopics.slug, topicSlugs));
+    } else if (topicIds.length > 0) {
+      favTopics = await this.db
+        .select({
+          id: legacyConsultationTopics.id,
+          title: legacyConsultationTopics.title,
+          slug: legacyConsultationTopics.slug,
+        })
+        .from(legacyConsultationTopics)
+        .where(inArray(legacyConsultationTopics.id, topicIds));
+    }
 
     const metadata = (consultation.metadata as Record<string, unknown>) ?? {};
     const savedNote = {
