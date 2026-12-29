@@ -301,6 +301,16 @@ export class QueryExpertsUseCase {
       );
     }
 
+    if (query?.specializationSlugs && query.specializationSlugs.length > 0) {
+      const slugParams = sql.join(
+        query.specializationSlugs.map((slug) => sql`${slug}`),
+        sql`, `,
+      );
+      conditions.push(
+        sql`COALESCE(${expertAccounts.metadata}::jsonb -> 'specializations', '[]'::jsonb) ?| ARRAY[${slugParams}]::text[]`,
+      );
+    }
+
     if (query.minExperience !== undefined) {
       conditions.push(
         gte(expertAccounts.experience_in_years, Number(query.minExperience)),

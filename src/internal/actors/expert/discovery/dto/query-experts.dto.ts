@@ -1,5 +1,5 @@
-import { PaginationDto } from '@/shared/dto/pagination.dto';
-import { Type } from 'class-transformer';
+import { PaginationDto } from "@/shared/dto/pagination.dto";
+import { Transform, Type } from "class-transformer";
 import {
   IsArray,
   IsIn,
@@ -8,7 +8,23 @@ import {
   IsString,
   Max,
   Min,
-} from 'class-validator';
+} from "class-validator";
+
+function toStringArray(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value
+      .flatMap((v) => String(v).split(","))
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  if (typeof value === "string") {
+    return value
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return value;
+}
 
 export class QueryExpertsDto extends PaginationDto {
   // Search by expert name
@@ -21,6 +37,13 @@ export class QueryExpertsDto extends PaginationDto {
   @IsArray()
   @IsString({ each: true })
   specializations?: string[];
+
+  // Filter by specialization slugs against expert.account.metadata.specializations
+  @IsOptional()
+  @Transform(({ value }) => toStringArray(value))
+  @IsArray()
+  @IsString({ each: true })
+  specializationSlugs?: string[];
 
   // Filter by location (city)
   @IsOptional()
@@ -68,15 +91,15 @@ export class QueryExpertsDto extends PaginationDto {
   // Sorting: 'experience' | 'rating' | 'newest' | 'name' | 'price_asc' | 'price_desc' | 'none'
   @IsOptional()
   @IsIn([
-    'experience',
-    'rating',
-    'newest',
-    'name',
-    'price_asc',
-    'price_desc',
-    'none',
+    "experience",
+    "rating",
+    "newest",
+    "name",
+    "price_asc",
+    "price_desc",
+    "none",
   ])
-  sort?: string = 'newest';
+  sort?: string = "newest";
 
   // Filter by online/available status
   @IsOptional()
