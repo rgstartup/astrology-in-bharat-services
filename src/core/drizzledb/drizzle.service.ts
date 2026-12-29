@@ -32,6 +32,7 @@ export class DrizzleService implements OnModuleDestroy {
       password: dbConfig.password,
       database: dbConfig.database,
       max: dbConfig?.max_connections ?? 20,
+      ssl: dbConfig.ssl_mode,
     });
 
     this.pool.on('error', (err) => {

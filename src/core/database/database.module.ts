@@ -1,9 +1,9 @@
 // src/database/database.module.ts
-import { Module } from '@nestjs/common';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { ConfigModule, ConfigService } from '@nestjs/config';
-import { DatabaseConfig } from '@/config/db.config';
-import { DatabaseService } from './database.service';
+import { Module } from "@nestjs/common";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { ConfigModule, ConfigService } from "@nestjs/config";
+import { DatabaseConfig } from "@/config/db.config";
+import { DatabaseService } from "./database.service";
 
 @Module({
   imports: [
@@ -11,12 +11,12 @@ import { DatabaseService } from './database.service';
       imports: [ConfigModule], // import ConfigModule to access ConfigService
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => {
-        const dbConfig = configService.get<DatabaseConfig>('database');
+        const dbConfig = configService.get<DatabaseConfig>("database");
 
-        if (!dbConfig) throw new Error('Database config not found');
+        if (!dbConfig) throw new Error("Database config not found");
 
         return {
-          type: 'postgres',
+          type: "postgres",
           // url: dbConfig.url,
           name: dbConfig.database,
           host: dbConfig.host,
@@ -29,6 +29,7 @@ import { DatabaseService } from './database.service';
           poolSize: dbConfig.max_connections,
           retryAttempts: 2, // number of retry attempts for database connection
           retryDelay: 3000, // delay between retry attempts in milliseconds
+          ssl: dbConfig.ssl_mode,
         };
       },
     }),

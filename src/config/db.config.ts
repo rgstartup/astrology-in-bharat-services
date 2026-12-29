@@ -1,6 +1,6 @@
-import 'dotenv/config';
-import { registerAs } from '@nestjs/config';
-import { DataSource, DataSourceOptions } from 'typeorm';
+import "dotenv/config";
+import { registerAs } from "@nestjs/config";
+import { DataSource, DataSourceOptions } from "typeorm";
 
 export interface DatabaseConfig {
   url?: string;
@@ -10,9 +10,10 @@ export interface DatabaseConfig {
   password: string;
   database: string;
   max_connections: number;
+  ssl_mode: boolean;
 }
 
-export default registerAs<Partial<DatabaseConfig>>('database', () => ({
+export default registerAs<Partial<DatabaseConfig>>("database", () => ({
   url: process.env.DATABASE_URL,
   host: process.env.DB_HOST,
   port: process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : 5432,
@@ -22,12 +23,13 @@ export default registerAs<Partial<DatabaseConfig>>('database', () => ({
   max_connections: process.env.DB_MAX_CONNECTIONS
     ? parseInt(process.env.DB_MAX_CONNECTIONS, 10)
     : 10,
+  ssl_mode: process.env.SSL_MODE === "true",
 }));
 
 const getDataSourceOptions = (): DataSourceOptions => {
   const baseOptions = {
-    entities: [import.meta.dirname + '/../**/*.entity{.ts,.js}'],
-    migrations: [import.meta.dirname + '/migrations/**/*{.ts,.js}'],
+    entities: [import.meta.dirname + "/../**/*.entity{.ts,.js}"],
+    migrations: [import.meta.dirname + "/migrations/**/*{.ts,.js}"],
     // synchronize: process.env.NODE_ENV !== 'production', // set to false in production
     synchronize: false, // set to false in production
     poolSize: process.env.DB_MAX_CONNECTIONS
@@ -37,14 +39,14 @@ const getDataSourceOptions = (): DataSourceOptions => {
 
   if (process.env.DATABASE_URL) {
     return {
-      type: 'postgres',
+      type: "postgres",
       url: process.env.DATABASE_URL,
       ...baseOptions,
     };
   }
 
   return {
-    type: 'postgres',
+    type: "postgres",
     host: process.env.DB_HOST,
     port: process.env.DB_PORT ? parseInt(process.env.DB_PORT, 10) : 5432,
     username: process.env.DB_USER,
