@@ -5,6 +5,7 @@ import { ensurePostgresSchemasExist } from './utils/ensure-schemas';
 import {
   AdminSeeder,
   SystemSettingSeeder,
+  EarningPolicySeeder,
   ConsultationTopicSeeder,
   SpecializationSeeder,
   ProfessionSeeder,
@@ -21,6 +22,7 @@ async function bootstrap() {
   const allSeeders = [
     AdminSeeder,
     SystemSettingSeeder,
+    EarningPolicySeeder,
     ConsultationTopicSeeder,
     SpecializationSeeder,
     ProfessionSeeder,

@@ -139,6 +139,7 @@ export class GetConsultationHistoryUseCase {
         expertSpecialization: expertAccounts.specialization,
         expertUserName: users.name,
         expertUserAvatar: users.avatar,
+        settlementSnapshot: consultationBillings.settlement_snapshot,
         grossEarning: consultationBillings.gross_earning,
         ratePerMinute: consultationBillings.rate_per_minute,
         promotionalDiscount: consultationBillings.promotional_discount,
@@ -176,8 +177,12 @@ export class GetConsultationHistoryUseCase {
         ended_at: row.endedAt,
         duration_seconds: row.durationSeconds ?? 0,
         created_at: row.createdAt,
-        rate_per_minute: roundMoney(row.ratePerMinute),
-        total_cost: roundMoney(row.grossEarning),
+        rate_per_minute: roundMoney(
+          row.settlementSnapshot?.ratePerMinute ?? row.ratePerMinute,
+        ),
+        total_cost: roundMoney(
+          row.settlementSnapshot?.grossAmount ?? row.grossEarning,
+        ),
         payable_amount: roundMoney(row.payableAmount),
         wallet_deduction: roundMoney(row.walletDeduction),
         promotional_discount: roundMoney(row.promotionalDiscount),

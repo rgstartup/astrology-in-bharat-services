@@ -3,6 +3,7 @@ import { PresenceModule } from '@/internal/actors/expert/presence/presence.modul
 import { VoiceModule } from '@/external/voice';
 import { ConsultationRoomModule } from '../room/consultation-room.module';
 import { PromotionsModule } from '@/internal/promotions/promotions.module';
+import { EarningsModule } from '@/internal/finance/earnings/earnings.module';
 import { ConsultationBudgetEngine } from './consultation-budget.engine';
 import { ConsultationOrchestratorService } from './consultation-orchestrator.service';
 import { ChatModeAdapter } from './adapters/chat-mode.adapter';
@@ -39,7 +40,13 @@ const USE_CASES = [
 ];
 
 @Module({
-  imports: [ConsultationRoomModule, PresenceModule, VoiceModule, PromotionsModule],
+  imports: [
+    ConsultationRoomModule,
+    PresenceModule,
+    VoiceModule,
+    PromotionsModule,
+    EarningsModule,
+  ],
   providers: [
     ConsultationBudgetEngine,
     ConsultationOrchestratorService,

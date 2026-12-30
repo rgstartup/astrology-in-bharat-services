@@ -106,6 +106,7 @@ export class GetUnifiedHistoryUseCase {
         expertSpecialization: expertAccounts.specialization,
         expertUserName: expertUsers.name,
         expertUserAvatar: expertUsers.avatar,
+        settlementSnapshot: consultationBillings.settlement_snapshot,
         grossEarning: consultationBillings.gross_earning,
         platformFee: consultationBillings.platform_fee,
         tax: consultationBillings.tax,
@@ -191,11 +192,12 @@ export class GetUnifiedHistoryUseCase {
       const type = this.mapModeToType(mode);
       const displayId = this.getDisplayId(row.id, mode);
       const duration = row.durationSeconds || 0;
-      const totalCost = Number(row.grossEarning || 0);
-      const platformFee = Number(row.platformFee || 0);
-      const gst = Number(row.tax || 0);
-      const expertEarning = Number(row.netPayable || 0);
-      const rate = Number(row.ratePerMinute || 0);
+      const snapshot = row.settlementSnapshot;
+      const totalCost = Number(snapshot?.grossAmount ?? row.grossEarning ?? 0);
+      const platformFee = Number(snapshot?.platformEarning ?? row.platformFee ?? 0);
+      const gst = Number(snapshot?.gstOnPlatformFee ?? row.tax ?? 0);
+      const expertEarning = Number(snapshot?.providerEarning ?? row.netPayable ?? 0);
+      const rate = Number(snapshot?.ratePerMinute ?? row.ratePerMinute ?? 0);
       const review = consultationReviewMap.get(row.id);
 
       const expertImage =

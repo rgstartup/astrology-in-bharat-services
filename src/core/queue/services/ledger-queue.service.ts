@@ -20,12 +20,19 @@ export interface LedgerJobPayload {
 export const LEDGER_QUEUE = 'ledger';
 export const LEDGER_JOB = 'write-ledger-entry';
 
+/**
+ * @deprecated Not used by the canonical `earning_splits` settlement flow.
+ * Retained temporarily for legacy callers until ledger ingestion is redesigned.
+ */
 @Injectable()
 export class LedgerQueueService {
   private readonly logger = new Logger(LedgerQueueService.name);
 
   constructor(@InjectQueue(LEDGER_QUEUE) private readonly queue: Queue) {}
 
+  /**
+   * @deprecated Do not call from new settlement paths.
+   */
   async enqueue(payload: LedgerJobPayload): Promise<void> {
     try {
       await this.queue.add(LEDGER_JOB, payload, {

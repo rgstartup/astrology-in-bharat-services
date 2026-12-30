@@ -69,11 +69,13 @@ export class GetConsultationSummaryUseCase {
 
     const remainingBalance = await getClientWalletBalance(this.db, row.client_id);
 
+    const snapshot = billing?.settlement_snapshot ?? null;
     const summaryStatus =
       STATUS_TO_SUMMARY_STATUS[row.status as ConsultationStatus] ?? 'completed';
-    const durationSeconds = billing?.billable_seconds ?? row.duration_seconds ?? 0;
+    const durationSeconds =
+      snapshot?.billableSeconds ?? billing?.billable_seconds ?? row.duration_seconds ?? 0;
     const promoSeconds = billing?.consumed_promotional_seconds ?? 0;
-    const rate = billing ? Number(billing.rate_per_minute) : 0;
+    const rate = snapshot?.ratePerMinute ?? (billing ? Number(billing.rate_per_minute) : 0);
 
     return {
       status: summaryStatus,
@@ -84,11 +86,13 @@ export class GetConsultationSummaryUseCase {
             ? 'expired'
             : 'manual',
       durationSeconds,
-      durationMinutes: billing
-        ? Number(billing.billable_minutes)
-        : Math.round((durationSeconds / 60) * 100) / 100,
+      durationMinutes:
+        snapshot?.billableMinutes ??
+        (billing
+          ? Number(billing.billable_minutes)
+          : Math.round((durationSeconds / 60) * 100) / 100),
       ratePerMinute: rate,
-      grossAmount: billing ? Number(billing.gross_earning) : 0,
+      grossAmount: snapshot?.grossAmount ?? (billing ? Number(billing.gross_earning) : 0),
       promotionalDiscount: billing ? Number(billing.promotional_discount) : 0,
       consumedPromotionalSeconds: promoSeconds,
       isFree: promoSeconds > 0,
@@ -96,7 +100,7 @@ export class GetConsultationSummaryUseCase {
       amountDeducted: billing ? Number(billing.wallet_deduction) : 0,
       payableAmount: billing ? Number(billing.payable_amount) : 0,
       ...(remainingBalance !== null ? { remainingBalance } : {}),
-      currency: billing?.currency ?? 'INR',
+      currency: snapshot?.currency ?? billing?.currency ?? 'INR',
     };
   }
 }

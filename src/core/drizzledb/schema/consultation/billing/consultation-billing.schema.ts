@@ -1,4 +1,5 @@
 import {
+  bigint,
   integer,
   jsonb,
   numeric,
@@ -12,6 +13,7 @@ import { relations } from 'drizzle-orm';
 import { ConsultationBillingStatus } from '@/internal/consultation/enums';
 import { consultations } from '../consultation/consultation.schema';
 import { earningSplits } from '@/core/drizzledb/schema/finance/earnings/earning-splits.schema';
+import type { ConsultationBillingSnapshot } from '@/internal/finance/earnings/settlement.types';
 
 const consultationsSchema = pgSchema('consultations');
 
@@ -82,10 +84,15 @@ export const consultationBillings = consultationsSchema.table(
       .default('0'),
 
     /** Payout-split counterpart in `finance.earning_splits`, if settled. */
-    earning_split_id: integer('earning_split_id').references(
+    earning_split_id: bigint('earning_split_id', { mode: 'number' }).references(
       () => earningSplits.id,
       { onDelete: 'set null' },
     ),
+    /**
+     * Receipt/audit snapshot copied from canonical `CanonicalSettlementResult`
+     * plus consultation-specific facts. Never independently recalculated.
+     */
+    settlement_snapshot: jsonb('settlement_snapshot').$type<ConsultationBillingSnapshot | null>(),
 
     // Promotion settlement breakdown (v2 plan financial separation).
     /** Discounted seconds rate the client did not pay (wallet/public mix). */
