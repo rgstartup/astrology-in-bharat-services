@@ -23,6 +23,7 @@ import {
 import type { NewPayoutAccountReferenceRow } from '@/core/drizzledb/schema';
 import { PayoutProviderService } from '../payout-provider.service';
 import { EncryptionService } from '@/shared/services/encryption.service';
+import { ExpertOnboardingService } from '@/internal/actors/expert/onboarding/services/expert-onboarding.service';
 import { PayoutOnboardingCompleteInput } from '@/external/payouts/onboarding/payout-onboarding.interface';
 import {
   PayoutOnboardingNotFoundError,
@@ -55,6 +56,7 @@ export class CompletePayoutOnboardingUseCase {
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly providerService: PayoutProviderService,
     private readonly encryptionService: EncryptionService,
+    private readonly expertOnboardingService: ExpertOnboardingService,
   ) {}
 
   async execute(input: CompletePayoutOnboardingInput): Promise<CompletePayoutOnboardingOutput> {
@@ -207,6 +209,13 @@ export class CompletePayoutOnboardingUseCase {
         completed_at: new Date(),
       })
       .where(eq(payoutOnboardings.id, input.onboardingId));
+
+    // Mark expert onboarding payout_account task completed.
+    await this.expertOnboardingService.setTaskStatus(
+      input.expertId,
+      'payout_account',
+      'completed',
+    );
 
     return {
       accountId: accountRow.id,

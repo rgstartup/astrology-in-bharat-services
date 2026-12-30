@@ -5,6 +5,23 @@ export type {
   NewExpertAccountRow,
 } from './expert-account.schema';
 
+// Expert Onboarding
+export {
+  expertOnboarding,
+  expertOnboardingRelations,
+  expertOnboardingStatusEnum,
+  DEFAULT_EXPERT_ONBOARDING_TASKS,
+} from './expert-onboarding.schema';
+export type {
+  ExpertOnboardingRow,
+  NewExpertOnboardingRow,
+  ExpertOnboardingStatus,
+  OnboardingTaskKey,
+  OnboardingTaskStatus,
+  OnboardingTaskState,
+  ExpertOnboardingTasks,
+} from './expert-onboarding.schema';
+
 // Specializations
 export { specializations, specializationsRelations } from './specializations.schema';
 export type {

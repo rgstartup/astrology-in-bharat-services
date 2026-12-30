@@ -10,6 +10,7 @@ export class GetExpertReviewsStatsUseCase {
 
   async execute(expert_id: number) {
     const expert = await this.db.query.expertAccounts.findFirst({
+      columns: { id: true },
       where: or(
         eq(expertAccounts.id, expert_id),
         eq(expertAccounts.user_id, expert_id),

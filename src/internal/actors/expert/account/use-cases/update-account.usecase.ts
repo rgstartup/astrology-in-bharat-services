@@ -6,10 +6,23 @@ import { expertAccounts, users } from '@/core/drizzledb/schema';
 import { IExpert } from '@/shared/types/access-token.payload';
 import { UpdateExpertAccountDto } from '../dto/request/account.dto';
 import { toExpertAccountResponse } from '../account.mapper';
+import { ExpertOnboardingService } from '@/internal/actors/expert/onboarding/services/expert-onboarding.service';
+
+const PRICING_KEYS = [
+  'price',
+  'chat_price',
+  'call_price',
+  'video_call_price',
+  'report_price',
+  'horoscope_price',
+] as const;
 
 @Injectable()
 export class UpdateExpertAccountUseCase {
-  constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) {}
+  constructor(
+    @Inject(DRIZZLE) private readonly db: DrizzleDb,
+    private readonly expertOnboardingService: ExpertOnboardingService,
+  ) {}
 
   async execute(expert: IExpert, dto: UpdateExpertAccountDto) {
     const rawDto = dto as Record<string, unknown>;
@@ -91,6 +104,31 @@ export class UpdateExpertAccountUseCase {
           >)
           .where(eq(expertAccounts.id, account.id))
           .returning();
+      }
+
+      const touchedPricing = PRICING_KEYS.some((key) => set[key] !== undefined);
+      if (touchedPricing) {
+        const hasPositivePrice = PRICING_KEYS.some(
+          (key) => Number(updated[key] ?? 0) > 0,
+        );
+        if (hasPositivePrice) {
+          await this.expertOnboardingService.setTaskStatus(
+            account.id,
+            'consultation_pricing',
+            'completed',
+            tx,
+          );
+        }
+      }
+
+      if (set.documents !== undefined) {
+        const hasDocs = Array.isArray(updated.documents) && updated.documents.length > 0;
+        await this.expertOnboardingService.setTaskStatus(
+          account.id,
+          'expert_documents',
+          hasDocs ? 'completed' : 'pending',
+          tx,
+        );
       }
 
       let user: Record<string, unknown> | null = null;

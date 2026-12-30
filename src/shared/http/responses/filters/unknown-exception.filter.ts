@@ -47,10 +47,19 @@ export class UnknownExceptionFilter implements ExceptionFilter {
 
     const path = req.originalUrl || req.url || '';
 
+    const cause =
+      exception instanceof Error && 'cause' in exception && exception.cause
+        ? ` | cause: ${
+            exception.cause instanceof Error
+              ? exception.cause.message
+              : String(exception.cause)
+          }`
+        : '';
+
     this.logger.error(
       `Unhandled exception on ${path}: ${
         exception instanceof Error ? exception.message : String(exception)
-      }`,
+      }${cause}`,
       exception instanceof Error ? exception.stack : undefined,
     );
 

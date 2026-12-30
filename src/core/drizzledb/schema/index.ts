@@ -66,6 +66,10 @@ export type {
 export {
   expertAccounts,
   expertAccountsRelations,
+  expertOnboarding,
+  expertOnboardingRelations,
+  expertOnboardingStatusEnum,
+  DEFAULT_EXPERT_ONBOARDING_TASKS,
   expertPayoutAccounts,
   expertPayoutAccountLinks,
   expertPayoutAccountsRelations,
@@ -98,6 +102,13 @@ export {
 export type {
   ExpertAccountRow,
   NewExpertAccountRow,
+  ExpertOnboardingRow,
+  NewExpertOnboardingRow,
+  ExpertOnboardingStatus,
+  OnboardingTaskKey,
+  OnboardingTaskStatus,
+  OnboardingTaskState,
+  ExpertOnboardingTasks,
   SpecializationRow,
   NewSpecializationRow,
   ProfessionRow,
@@ -619,6 +630,10 @@ import {
 import {
   expertAccounts,
   expertAccountsRelations,
+  expertOnboarding,
+  expertOnboardingRelations,
+  expertOnboardingStatusEnum,
+  DEFAULT_EXPERT_ONBOARDING_TASKS,
 
   specializations,
   specializationsRelations,
@@ -917,6 +932,13 @@ export const schema = {
   // Expert
   expertAccounts,
   expertAccountsRelations,
+  expertOnboarding,
+  expertOnboardingRelations,
+  expertOnboardingStatusEnum,
+  expertOnboarding,
+  expertOnboardingRelations,
+  expertOnboardingStatusEnum,
+  DEFAULT_EXPERT_ONBOARDING_TASKS,
 
   specializations,
   specializationsRelations,

@@ -21,6 +21,7 @@ import { UpdateExpertAccountIntroVideoUseCase } from './use-cases/update-account
 import { UpdateExpertAccountUseCase } from './use-cases/update-account.usecase';
 import { UpdateExpertAccountStatusUseCase } from './use-cases/update-account-status.usecase';
 import { PresenceModule } from '../presence/presence.module';
+import { OnboardingModule } from '../onboarding/onboarding.module';
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { PresenceModule } from '../presence/presence.module';
     CloudinaryModule,
     StorageModule,
     PresenceModule,
+    OnboardingModule,
   ],
   controllers: [ExpertAccountController, AvatarController],
   providers: [

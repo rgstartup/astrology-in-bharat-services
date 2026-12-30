@@ -12,6 +12,7 @@ export class GetExpertReviewsUseCase {
 
   async execute(expert_id: number, dto: GetExpertReviewsDto) {
     const expert = await this.db.query.expertAccounts.findFirst({
+      columns: { id: true },
       where: eq(expertAccounts.id, expert_id),
     });
 

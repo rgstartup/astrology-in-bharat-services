@@ -8,6 +8,7 @@ import { PAYOUT_PROVIDER } from "@/external/payouts/onboarding/payout-provider.i
 import { PAYOUT_ONBOARDING_SERVICE } from "@/external/payouts/onboarding/payout-onboarding.interface";
 import { PayoutProviderModule, PayoutProviderResolver } from "@/external/payouts";
 import { RazorpayXModule } from "@/external/razorpayx/razorpayx.module";
+import { OnboardingModule } from "@/internal/actors/expert/onboarding/onboarding.module";
 import type { PayoutProvider } from "@/external/payouts/onboarding/payout-provider.interface";
 import type { PayoutOnboardingService } from "@/external/payouts/onboarding/payout-onboarding.interface";
 import { PayoutAccountsController } from "./controllers/payout-accounts.controller";
@@ -31,6 +32,7 @@ import {
     EventEmitterModule,
     PayoutProviderModule,
     RazorpayXModule,
+    OnboardingModule,
     HttpClientModule.register({
       baseUrl: "https://api.razorpay.com/v1",
       timeout: 30000 as Duration,
