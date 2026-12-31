@@ -12,6 +12,7 @@ import { ProfessionService } from './profession.service';
 import { GetProfessionsUseCase } from './use-cases/get-professions.usecase';
 import { GetExpertProfessionsUseCase } from './use-cases/get-expert-professions.usecase';
 import { SyncExpertProfessionsUseCase } from './use-cases/sync-expert-professions.usecase';
+import { CreateProfessionUseCase } from './use-cases/create-profession.usecase';
 import { ExpertAuthModule } from '../auth/auth.module';
 
 @Module({
@@ -30,6 +31,7 @@ import { ExpertAuthModule } from '../auth/auth.module';
     GetProfessionsUseCase,
     GetExpertProfessionsUseCase,
     SyncExpertProfessionsUseCase,
+    CreateProfessionUseCase,
   ],
   exports: [ProfessionService, TypeOrmModule],
 })

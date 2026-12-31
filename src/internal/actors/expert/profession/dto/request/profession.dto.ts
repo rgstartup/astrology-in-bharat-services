@@ -9,6 +9,8 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  MaxLength,
+  MinLength,
 } from 'class-validator';
 
 export class GetProfessionsDto extends PaginationDto {
@@ -93,6 +95,15 @@ export class UpdateProfessionDto {
   @IsArray()
   @IsNumber({}, { each: true })
   specialization_ids?: number[];
+}
+
+export class AddExpertProfessionDto {
+  @IsNotEmpty()
+  @IsString()
+  @TrimString()
+  @MinLength(2)
+  @MaxLength(80)
+  title!: string;
 }
 
 export class SyncExpertProfessionsDto {

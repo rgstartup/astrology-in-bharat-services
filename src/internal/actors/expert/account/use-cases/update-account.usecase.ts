@@ -17,6 +17,20 @@ const PRICING_KEYS = [
   'horoscope_price',
 ] as const;
 
+const PROFILE_KEYS = [
+  'first_name',
+  'last_name',
+  'name',
+  'gender',
+  'phone',
+  'phone_number',
+  'date_of_birth',
+  'about',
+  'about_me',
+  'experience_in_years',
+  'languages',
+] as const;
+
 @Injectable()
 export class UpdateExpertAccountUseCase {
   constructor(
@@ -115,6 +129,21 @@ export class UpdateExpertAccountUseCase {
           await this.expertOnboardingService.setTaskStatus(
             account.id,
             'consultation_pricing',
+            'completed',
+            tx,
+          );
+        }
+      }
+
+      const touchedProfile = PROFILE_KEYS.some((key) => set[key] !== undefined);
+      if (touchedProfile) {
+        const hasIdentity = Boolean(
+          updated.first_name?.trim() || updated.name?.trim(),
+        );
+        if (hasIdentity) {
+          await this.expertOnboardingService.setTaskStatus(
+            account.id,
+            'setup_profile',
             'completed',
             tx,
           );

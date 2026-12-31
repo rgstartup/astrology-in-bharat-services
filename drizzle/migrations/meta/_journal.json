@@ -225,6 +225,13 @@
       "when": 1794904847683,
       "tag": "0031_drop_expert_bank_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798697914258,
+      "tag": "0032_condemned_nico_minoru",
+      "breakpoints": true
     }
   ]
 }

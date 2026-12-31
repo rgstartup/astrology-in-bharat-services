@@ -19,6 +19,7 @@ export type ExpertOnboardingStatus =
   (typeof expertOnboardingStatusEnum.enumValues)[number];
 
 export type OnboardingTaskKey =
+  | 'setup_profile'
   | 'consultation_pricing'
   | 'payout_account'
   | 'expert_documents';
@@ -37,6 +38,11 @@ export type ExpertOnboardingTasks = Record<
 >;
 
 export const DEFAULT_EXPERT_ONBOARDING_TASKS: ExpertOnboardingTasks = {
+  setup_profile: {
+    status: 'pending',
+    required: true,
+    completed_at: null,
+  },
   consultation_pricing: {
     status: 'pending',
     required: true,

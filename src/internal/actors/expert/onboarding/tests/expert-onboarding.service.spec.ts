@@ -14,10 +14,10 @@ describe('ExpertOnboardingService helpers', () => {
     expect(result.completed_at).toBeNull();
   });
 
-  it('sets in_progress when 1 of 2 required tasks is completed', () => {
+  it('sets in_progress when some required tasks are completed', () => {
     const tasks = cloneDefaultOnboardingTasks();
-    tasks.consultation_pricing.status = 'completed';
-    tasks.consultation_pricing.completed_at = '2026-12-30T10:00:00.000Z';
+    tasks.setup_profile.status = 'completed';
+    tasks.setup_profile.completed_at = '2026-12-31T10:00:00.000Z';
 
     const result = deriveOnboardingStatus(tasks, null);
 
@@ -26,8 +26,9 @@ describe('ExpertOnboardingService helpers', () => {
   });
 
   it('sets completed when all required tasks are done even if optional task is pending', () => {
-    const now = new Date('2026-12-30T12:00:00.000Z');
+    const now = new Date('2026-12-31T12:00:00.000Z');
     const tasks = cloneDefaultOnboardingTasks();
+    tasks.setup_profile.status = 'completed';
     tasks.consultation_pricing.status = 'completed';
     tasks.payout_account.status = 'completed';
 
@@ -50,6 +51,7 @@ describe('ExpertOnboardingService helpers', () => {
   it('preserves existing completed_at once already completed', () => {
     const existing = new Date('2026-12-29T08:00:00.000Z');
     const tasks = cloneDefaultOnboardingTasks();
+    tasks.setup_profile.status = 'completed';
     tasks.consultation_pricing.status = 'completed';
     tasks.payout_account.status = 'completed';
 
@@ -63,11 +65,13 @@ describe('ExpertOnboardingService helpers', () => {
     const merged = mergeOnboardingTasks({
       consultation_pricing: {
         status: 'completed',
-        required: false, // should stay true per default
-        completed_at: '2026-12-30T10:00:00.000Z',
+        required: false,
+        completed_at: '2026-12-31T10:00:00.000Z',
       },
     } as any);
 
+    expect(merged.setup_profile.status).toBe('pending');
+    expect(merged.setup_profile.required).toBe(true);
     expect(merged.consultation_pricing.status).toBe('completed');
     expect(merged.consultation_pricing.required).toBe(true);
     expect(merged.payout_account.status).toBe('pending');

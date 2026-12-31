@@ -39,8 +39,14 @@ export class ExpertIntroVideoMediaDto extends BaseDto {
 
 export class ExpertAccountResponseDto extends BaseDto {
   id!: string;
+  first_name!: string | null;
+  last_name!: string | null;
   name!: string | null;
+  gender!: string | null;
+  phone_number!: string | null;
+  date_of_birth!: Date | string | null;
   about!: string | null;
+  bio!: string | null;
   languages!: string | null;
   avatar!: string | null;
   avatar_id!: number | null;

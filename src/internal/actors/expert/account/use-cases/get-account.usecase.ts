@@ -25,9 +25,15 @@ export class GetExpertAccountUseCase {
     const [account] = await this.db
       .select({
         id: expertAccounts.id,
+        first_name: expertAccounts.first_name,
+        last_name: expertAccounts.last_name,
         about: expertAccounts.about,
+        bio: expertAccounts.bio,
         languages: expertAccounts.languages,
         name: expertAccounts.name,
+        gender: expertAccounts.gender,
+        phone_number: expertAccounts.phone_number,
+        date_of_birth: expertAccounts.date_of_birth,
         avatar: expertAccounts.avatar,
         avatar_id: expertAccounts.avatar_id,
         intro_video: expertAccounts.intro_video,

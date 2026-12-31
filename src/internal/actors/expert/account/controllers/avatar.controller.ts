@@ -58,12 +58,9 @@ export class AvatarController {
       JSON.stringify(params),
     );
     return {
-      message: "Signed upload params generated",
-      data: {
-        ...params,
-        maxSizeBytes: 5 * 1024 * 1024,
-        allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/avif"],
-      },
+      ...params,
+      maxSizeBytes: 5 * 1024 * 1024,
+      allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/avif"],
     };
   }
 
@@ -121,9 +118,6 @@ export class AvatarController {
       resourceType: verified.resourceType,
     });
 
-    return {
-      message: "Avatar verified",
-      data: verified,
-    };
+    return verified;
   }
 }

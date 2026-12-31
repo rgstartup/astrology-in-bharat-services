@@ -1,7 +1,7 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
-import { DRIZZLE } from '@/core/drizzledb/drizzle.constants';
-import type { DrizzleDb } from '@/core/drizzledb/drizzle.types';
+import { Inject, Injectable } from "@nestjs/common";
+import { eq } from "drizzle-orm";
+import { DRIZZLE } from "@/core/drizzledb/drizzle.constants";
+import type { DrizzleDb } from "@/core/drizzledb/drizzle.types";
 import {
   DEFAULT_EXPERT_ONBOARDING_TASKS,
   expertOnboarding,
@@ -10,7 +10,7 @@ import {
   type ExpertOnboardingTasks,
   type OnboardingTaskKey,
   type OnboardingTaskStatus,
-} from '@/core/drizzledb/schema';
+} from "@/core/drizzledb/schema";
 
 export interface OnboardingStatusPayload {
   id: number;
@@ -22,11 +22,14 @@ export interface OnboardingStatusPayload {
   onboarding_completed_at: string | null;
 }
 
-type DbExecutor = Pick<DrizzleDb, 'insert' | 'select' | 'update'>;
+type DbExecutor = Pick<DrizzleDb, "insert" | "select" | "update">;
 
 export function cloneDefaultOnboardingTasks(): ExpertOnboardingTasks {
   return {
-    consultation_pricing: { ...DEFAULT_EXPERT_ONBOARDING_TASKS.consultation_pricing },
+    setup_profile: { ...DEFAULT_EXPERT_ONBOARDING_TASKS.setup_profile },
+    consultation_pricing: {
+      ...DEFAULT_EXPERT_ONBOARDING_TASKS.consultation_pricing,
+    },
     payout_account: { ...DEFAULT_EXPERT_ONBOARDING_TASKS.payout_account },
     expert_documents: { ...DEFAULT_EXPERT_ONBOARDING_TASKS.expert_documents },
   };
@@ -42,7 +45,7 @@ export function mergeOnboardingTasks(
     const incoming = rawTasks[key];
     if (incoming) {
       defaults[key] = {
-        status: incoming.status === 'completed' ? 'completed' : 'pending',
+        status: incoming.status === "completed" ? "completed" : "pending",
         required: defaults[key].required,
         completed_at: incoming.completed_at ?? null,
       };
@@ -60,18 +63,18 @@ export function deriveOnboardingStatus(
   const states = Object.values(tasks);
   const allRequiredDone = states
     .filter((task) => task.required)
-    .every((task) => task.status === 'completed');
+    .every((task) => task.status === "completed");
 
   if (allRequiredDone) {
     return {
-      status: 'completed',
+      status: "completed",
       completed_at: previousCompletedAt ?? now,
     };
   }
 
-  const anyDone = states.some((task) => task.status === 'completed');
+  const anyDone = states.some((task) => task.status === "completed");
   return {
-    status: anyDone ? 'in_progress' : 'pending',
+    status: anyDone ? "in_progress" : "pending",
     completed_at: null,
   };
 }
@@ -88,7 +91,7 @@ export class ExpertOnboardingService {
       .insert(expertOnboarding)
       .values({
         expert_id: expertId,
-        status: 'pending',
+        status: "pending",
         tasks: cloneDefaultOnboardingTasks(),
       })
       .onConflictDoNothing({ target: expertOnboarding.expert_id });
@@ -111,7 +114,9 @@ export class ExpertOnboardingService {
   async getStatus(expertId: number): Promise<OnboardingStatusPayload> {
     const row = await this.ensureRecord(expertId);
     const tasks = mergeOnboardingTasks(row.tasks);
-    const completedAt = row.completed_at ? row.completed_at.toISOString() : null;
+    const completedAt = row.completed_at
+      ? row.completed_at.toISOString()
+      : null;
 
     return {
       id: row.id,
@@ -119,7 +124,7 @@ export class ExpertOnboardingService {
       status: row.status,
       tasks,
       completed_at: completedAt,
-      onboarding_completed: row.status === 'completed',
+      onboarding_completed: row.status === "completed",
       onboarding_completed_at: completedAt,
     };
   }
@@ -138,7 +143,7 @@ export class ExpertOnboardingService {
       ...tasks[taskKey],
       status: taskStatus,
       completed_at:
-        taskStatus === 'completed'
+        taskStatus === "completed"
           ? (tasks[taskKey].completed_at ?? now.toISOString())
           : null,
     };
@@ -167,7 +172,7 @@ export class ExpertOnboardingService {
       status: finalRow.status,
       tasks,
       completed_at: completedAt,
-      onboarding_completed: finalRow.status === 'completed',
+      onboarding_completed: finalRow.status === "completed",
       onboarding_completed_at: completedAt,
     };
   }

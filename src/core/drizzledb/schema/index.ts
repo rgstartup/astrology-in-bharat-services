@@ -935,10 +935,6 @@ export const schema = {
   expertOnboarding,
   expertOnboardingRelations,
   expertOnboardingStatusEnum,
-  expertOnboarding,
-  expertOnboardingRelations,
-  expertOnboardingStatusEnum,
-  DEFAULT_EXPERT_ONBOARDING_TASKS,
 
   specializations,
   specializationsRelations,

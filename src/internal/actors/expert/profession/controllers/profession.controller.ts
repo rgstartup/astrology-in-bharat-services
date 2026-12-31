@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   ParseIntPipe,
+  Post,
   Put,
   Query,
   UseGuards,
@@ -14,6 +15,7 @@ import { type IExpert } from '../../../../../shared/types/access-token.payload';
 import { ExpertJwtAuthGuard } from '../../auth/guards/auth.guard';
 import { ProfessionService } from '../profession.service';
 import {
+  AddExpertProfessionDto,
   GetProfessionsDto,
   SyncExpertProfessionsDto,
 } from '../dto/request/profession.dto';
@@ -54,6 +56,11 @@ export class ExpertProfessionController {
   @Get()
   async getExpertProfessions(@CurrentExpert() expert: IExpert) {
     return this.professionService.getExpertProfessions(expert);
+  }
+
+  @Post()
+  async createProfession(@Body() dto: AddExpertProfessionDto) {
+    return this.professionService.createProfession(dto);
   }
 
   @Put('me')

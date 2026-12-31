@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { GetProfessionsUseCase } from './use-cases/get-professions.usecase';
 import { GetExpertProfessionsUseCase } from './use-cases/get-expert-professions.usecase';
 import { SyncExpertProfessionsUseCase } from './use-cases/sync-expert-professions.usecase';
+import { CreateProfessionUseCase } from './use-cases/create-profession.usecase';
 import {
+  AddExpertProfessionDto,
   GetProfessionsDto,
   SyncExpertProfessionsDto,
 } from './dto/request/profession.dto';
@@ -14,6 +16,7 @@ export class ProfessionService {
     private readonly getProfessionsUseCase: GetProfessionsUseCase,
     private readonly getExpertProfessionsUseCase: GetExpertProfessionsUseCase,
     private readonly syncExpertProfessionsUseCase: SyncExpertProfessionsUseCase,
+    private readonly createProfessionUseCase: CreateProfessionUseCase,
   ) {}
 
   getProfessions(dto: GetProfessionsDto) {
@@ -30,5 +33,9 @@ export class ProfessionService {
 
   syncExpertProfessions(expert: IExpert, dto: SyncExpertProfessionsDto) {
     return this.syncExpertProfessionsUseCase.execute(expert, dto);
+  }
+
+  createProfession(dto: AddExpertProfessionDto) {
+    return this.createProfessionUseCase.execute(dto);
   }
 }
